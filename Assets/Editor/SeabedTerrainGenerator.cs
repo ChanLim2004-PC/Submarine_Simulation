@@ -32,7 +32,7 @@ public class SeabedTerrainGenerator
             float sx = Lerp01(rng, 0.12f, 0.88f);
             float sz = Lerp01(rng, 0.12f, 0.88f);
             float spread = Lerp01(rng, 0.014f, 0.032f);
-            float height = Lerp01(rng, 0.30f, 0.46f);
+            float height = Lerp01(rng, 0.00f, 0.05f); // 해수면 돌출 방지로 낮춤
             seamounts[i] = new Vector4(sx, sz, spread, height);
         }
 
@@ -79,7 +79,7 @@ public class SeabedTerrainGenerator
                     float sx0 = wx - seamounts[i].x;
                     float sz0 = wz - seamounts[i].y;
                     float d02 = sx0 * sx0 + sz0 * sz0;
-                    float hotspot = Mathf.Exp(-d02 / (seamounts[i].z * 3.2f));
+                    float hotspot = Mathf.Exp(-d02 / (seamounts[i].z * 0.9f)); // 거친 지형 판정 범위를 봉우리 범위에 맞게 좁힘 (해수면 돌출 방지)
                     ruggedMask = Mathf.Max(ruggedMask, hotspot);
                 }
                 ruggedMask = Mathf.SmoothStep(0.15f, 0.9f, ruggedMask);

@@ -8,7 +8,7 @@ public class PropScatterGenerator
 {
     const int LayoutSeed = 11;
     const float minRadius = 16f;
-    const float maxRadius = 100f;
+    const float maxRadius = 60f; // 해저산 완화로 줄어든 전체 밀도 보완
     const string DepthSettingsPath = "Assets/Settings/Light/DepthSettings.asset";
     const string ProfilePath = "Assets/Settings/Light/UnderwaterProfile.asset";
 
