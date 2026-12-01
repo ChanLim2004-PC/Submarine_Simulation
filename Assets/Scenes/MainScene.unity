@@ -561535,7 +561535,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1166219258020691715, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.5
+      value: 2.36
       objectReference: {fileID: 0}
     - target: {fileID: 1166219258020691715, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -561571,11 +561571,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2056000537496826071, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.62
+      value: -0.645
       objectReference: {fileID: 0}
     - target: {fileID: 1313131223144709170, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.62
+      value: 0.645
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -561814,9 +561814,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c8bca95f7c947b4db5fb152a0d693d8, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  anisotropy: 0.15
+  anisotropy: 0
   scattering: 1
-  radius: 0.8
+  radius: 0.05
 --- !u!114 &7301100034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -561829,9 +561829,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c8bca95f7c947b4db5fb152a0d693d8, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  anisotropy: 0.15
+  anisotropy: 0
   scattering: 1
-  radius: 0.8
+  radius: 0.05
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
