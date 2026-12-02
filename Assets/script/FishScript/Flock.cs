@@ -201,7 +201,6 @@ public class Flock : MonoBehaviour
 
     private Vector3 ComputeNaturalAvoidance(int index, Vector3 pos, Vector3 forwardDir)
     {
-        // 1. 잠수함이 이동하며 초근접(1.5m 이내)한 경우 부드럽게 바깥으로 유도
         int hitCount = Physics.OverlapSphereNonAlloc(pos, 1.5f, overlapBuffer, terrainLayer);
         if (hitCount > 0)
         {
@@ -221,7 +220,6 @@ public class Flock : MonoBehaviour
             return (pushAccum.normalized + tangent.normalized * 0.8f).normalized * 1.5f;
         }
 
-        // 2. 정면 + 좌/우 28도 3방향 부채꼴 감지로 선체 곡면을 미리 읽음
         Vector3 rightDir = Vector3.Cross(Vector3.up, forwardDir);
         if (rightDir.sqrMagnitude < 0.001f) rightDir = Vector3.right;
         rightDir.Normalize();
