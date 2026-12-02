@@ -70,7 +70,9 @@ public class PropScatterGenerator
             float ruggedness = RuggednessAt(u, v);
             bool isRock = rng.NextDouble() < Mathf.Lerp(0.15f, 0.9f, ruggedness);
             // 드물게 압도적으로 큰 랜드마크 바위를 섞어서 무더기 크기 자체에 편차를 줌 (레퍼런스처럼 큰 덩어리 주변에 중간·자잘한 돌)
-            bool isLandmark = isRock && ruggedness > 0.45f && rng.NextDouble() < 0.12f;
+            // 가장 험한 지점(해저산 사면·해구 벽)일수록 랜드마크 바위가 더 몰리도록 확률을 거칠기에 비례해 키움
+            bool isLandmark = isRock && ruggedness > 0.45f
+                && rng.NextDouble() < Mathf.Lerp(0.08f, 0.37f, Mathf.InverseLerp(0.45f, 0.85f, ruggedness));
             // 냉수성 산호는 바위·험지에 붙어 자라므로 산호 등장률도 ruggedness에 비례, 평지는 산호도 없이 맨바닥으로 남김
             // 유광층을 벗어나면 햇빛이 없어 산호가 자랄 수 없으므로 수심대에 따라 등장률을 꺾음 (무광층은 맨바닥만 남게)
             float coralDepthFactor = CoralDepthFactor(depthSettings, profile, worldY);
@@ -309,8 +311,17 @@ public class PropScatterGenerator
         return InstantiateRock(prefab, "Gravel", 0.12f, 0.4f, rng);
     }
 
-    // 냉수성 산호: 가지가 중심에서 방사형으로 뻗는 형태 (광합성 없이 사니 조류 색소 대신 골격 색 그대로)
+    // 냉수성 산호 3종 중 하나를 랜덤으로 골라 생성 (광합성 없이 사는 심해 산호라 조류 색소 대신 골격 색 그대로)
     static GameObject CreateCoralPlaceholder(System.Random rng)
+    {
+        double roll = rng.NextDouble();
+        if (roll < 0.5) return CreateBranchCoral(rng);
+        if (roll < 0.8) return CreateFanCoral(rng);
+        return CreatePolypCoral(rng);
+    }
+
+    // 가지산호: 중심에서 가지가 방사형으로 뻗어 나가는 형태
+    static GameObject CreateBranchCoral(System.Random rng)
     {
         GameObject root = new GameObject("Coral");
         int branchCount = rng.Next(4, 8);
@@ -328,17 +339,78 @@ public class PropScatterGenerator
             branch.transform.localScale = new Vector3(thickness, length * 0.5f, thickness);
             branch.transform.localPosition = branch.transform.up * length * 0.4f;
 
-            var renderer = branch.GetComponent<MeshRenderer>();
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            mat.color = tint;
-            renderer.sharedMaterial = mat;
+            ApplyCoralMaterial(branch, tint);
         }
 
+        SetCoralInfo(root, "가지산호");
+        return root;
+    }
+
+    // 부채산호: 가지가 한쪽 평면 위에서 부채꼴로 펼쳐지는 형태
+    static GameObject CreateFanCoral(System.Random rng)
+    {
+        GameObject root = new GameObject("Coral");
+        int branchCount = rng.Next(5, 9);
+        Color tint = DeepCoralColor(rng);
+        float planeTilt = Lerp01(rng, -15f, 15f);
+
+        for (int i = 0; i < branchCount; i++)
+        {
+            GameObject branch = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            branch.name = "CoralBranch";
+            branch.transform.SetParent(root.transform, false);
+
+            float length = Lerp01(rng, 0.7f, 1.6f);
+            float spreadAngle = Lerp01(rng, -55f, 55f);
+            branch.transform.localRotation = Quaternion.Euler(planeTilt, 0f, spreadAngle);
+            branch.transform.localScale = new Vector3(0.07f, length * 0.5f, 0.1f);
+            branch.transform.localPosition = branch.transform.up * length * 0.4f;
+
+            ApplyCoralMaterial(branch, tint);
+        }
+
+        SetCoralInfo(root, "부채산호");
+        return root;
+    }
+
+    // 돌기산호: 짧은 줄기 위에 작은 폴립(돌기)이 뭉쳐 자라는 형태
+    static GameObject CreatePolypCoral(System.Random rng)
+    {
+        GameObject root = new GameObject("Coral");
+        int polypCount = rng.Next(6, 12);
+        Color tint = DeepCoralColor(rng);
+
+        for (int i = 0; i < polypCount; i++)
+        {
+            GameObject polyp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            polyp.name = "CoralBranch";
+            polyp.transform.SetParent(root.transform, false);
+
+            float radius = Lerp01(rng, 0.12f, 0.26f);
+            Vector2 offset = new Vector2(Lerp01(rng, -0.35f, 0.35f), Lerp01(rng, -0.35f, 0.35f));
+            polyp.transform.localScale = Vector3.one * radius;
+            polyp.transform.localPosition = new Vector3(offset.x, radius * 0.7f, offset.y);
+
+            ApplyCoralMaterial(polyp, tint);
+        }
+
+        SetCoralInfo(root, "돌기산호");
+        return root;
+    }
+
+    static void ApplyCoralMaterial(GameObject part, Color tint)
+    {
+        var renderer = part.GetComponent<MeshRenderer>();
+        var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        mat.color = tint;
+        renderer.sharedMaterial = mat;
+    }
+
+    static void SetCoralInfo(GameObject root, string displayName)
+    {
         var info = root.AddComponent<OceanPropInfo>();
         info.category = "Coral";
-        info.displayName = "산호";
-
-        return root;
+        info.displayName = displayName;
     }
 
     // 빨강/금빛·베이지/흰색 중 랜덤 (냉수성 산호에서 흔한 골격 색 계열)
