@@ -46,10 +46,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Flock
   flockUnits:
   - {fileID: 5099146664970677536, guid: de500f6b90f89bc4c87a6585b2dea01a, type: 3}
-  flockSize: 100
+  flockSize: 200
   spawnBounds: {x: 1, y: 0.5, z: 1}
   _minSpeed: 4.2
   _maxSpeed: 6.76
+  turnSmoothTime: 0.35
   _cohesionDistance: 1
   _avoidanceDistance: 1
   _aligementDistance: 1
