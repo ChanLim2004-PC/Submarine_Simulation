@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6309824577262034217}
   - component: {fileID: 7440619239557229572}
   - component: {fileID: 2581363100893804285}
+  - component: {fileID: 8302649838165702953}
   m_Layer: 0
   m_Name: fish01
   m_TagString: Untagged
@@ -108,3 +109,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlockUnit
   _FOVAngle: 270
   _smoothDamp: 0.5
+--- !u!114 &8302649838165702953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7660056815385157646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0504a6a20a641204f826ce726b716038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scannable
+  id: 1
+  displayName: "\uD64D\uBC31 \uC904\uB3D4"
+  description: 
+  maxScanDistance: 0

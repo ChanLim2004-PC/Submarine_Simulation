@@ -93,6 +93,12 @@ public class OrbitCamera : MonoBehaviour
         UpdateThirdPerson();
     }
 
+    // 지도, 도감, 사진 뷰어가 열려 있으면 카메라 마우스 입력을 막음
+    private bool InputBlocked
+    {
+        get { return SubmarineMinimap.IsMapOpen || CodexManager.IsAnyOpen; }
+    }
+
     #region 3인칭
 
     void UpdateThirdPerson()
@@ -101,10 +107,11 @@ public class OrbitCamera : MonoBehaviour
         Mouse mouse = Mouse.current;
 
         // 카메라 모드 전환 (O 키, 3인칭에서만)
-        if (keyboard != null && keyboard[modeToggleKey].wasPressedThisFrame)
+        if (keyboard != null && !InputBlocked &&
+            keyboard[modeToggleKey].wasPressedThisFrame)
             ToggleMode();
 
-        if (mouse != null && !SubmarineMinimap.IsMapOpen)
+        if (mouse != null && !InputBlocked)
         {
             // 우클릭 누르고 있는 동안만 회전
             if (mouse.rightButton.isPressed)
@@ -126,7 +133,6 @@ public class OrbitCamera : MonoBehaviour
         if (mode == CameraMode.Follow)
             worldYaw += target.eulerAngles.y;
 
-        // 회전값 기준으로 타겟 뒤쪽에 카메라 배치
         Quaternion rotation = Quaternion.Euler(pitch, worldYaw, 0f);
         Vector3 pivot = target.position + targetOffset;
         transform.position = pivot - rotation * Vector3.forward * distance;
@@ -159,7 +165,7 @@ public class OrbitCamera : MonoBehaviour
         Transform anchor = firstPersonAnchor != null ? firstPersonAnchor : target;
 
         Mouse mouse = Mouse.current;
-        if (mouse != null && mouse.rightButton.isPressed && !SubmarineMinimap.IsMapOpen)
+        if (mouse != null && !InputBlocked && mouse.rightButton.isPressed)
         {
             Vector2 delta = mouse.delta.ReadValue();
             lookYaw += delta.x * MouseDeltaScale * firstPersonLookSpeed;

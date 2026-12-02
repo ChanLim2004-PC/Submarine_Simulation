@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4553349175380093639}
   - component: {fileID: 1150065194556441691}
   - component: {fileID: -8160879897212621654}
+  - component: {fileID: -1579945505522106965}
   m_Layer: 0
   m_Name: fish03_shade
   m_TagString: Untagged
@@ -108,3 +109,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlockUnit
   _FOVAngle: 270
   _smoothDamp: 0.5
+--- !u!114 &-1579945505522106965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1502018486269965791}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0504a6a20a641204f826ce726b716038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scannable
+  id: 3
+  displayName: "\uCCAD\uD68C\uC0C9 \uB2E4\uB791\uC5B4"
+  description: 
+  maxScanDistance: 0

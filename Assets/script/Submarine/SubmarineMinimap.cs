@@ -127,7 +127,7 @@ public class SubmarineMinimap : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
 
-        if (keyboard != null && keyboard[fullMapKey].wasPressedThisFrame)
+        if (keyboard != null && keyboard[fullMapKey].wasPressedThisFrame && !CodexManager.IsAnyOpen)
             SetFullMap(!fullMap);
 
         if (fullMap && mouse != null)

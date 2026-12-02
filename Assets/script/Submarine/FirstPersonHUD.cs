@@ -21,6 +21,20 @@ public class FirstPersonHUD : MonoBehaviour
     // 박스 테두리 4개 (상태에 따라 색 변경)
     public Graphic[] boxEdges;
 
+    [Header("가독성 (밝은 배경 대응)")]
+    // 켜면 실행 시 글자와 테두리에 어두운 윤곽선을 적용
+    public bool applyReadability = true;
+
+    // 글자 윤곽선 두께 (0.15~0.35 정도, 클수록 굵어짐)
+    [Range(0f, 0.5f)]
+    public float textOutlineWidth = 0.25f;
+
+    // 윤곽선 색
+    public Color outlineColor = new Color(0f, 0f, 0f, 0.95f);
+
+    // 식별 진행 막대의 배경색
+    public Color progressBackColor = new Color(0f, 0f, 0f, 0.65f);
+
     // 박스 위쪽: 대상 이름과 거리
     public TMP_Text targetText;
 
@@ -104,6 +118,9 @@ public class FirstPersonHUD : MonoBehaviour
 
         SetActive(missionPanel, false);
         SetActive(codexPanel, false);
+
+        if (applyReadability)
+            ApplyReadability();
     }
 
     // 3인칭으로 돌아가 이 HUD가 꺼질 때 패널을 닫고 스캔 입력 제한을 해제
@@ -120,7 +137,7 @@ public class FirstPersonHUD : MonoBehaviour
     {
         HandlePanelKeys();
 
-        bool panelOpen = IsActive(missionPanel) || IsActive(codexPanel);
+        bool panelOpen = IsActive(missionPanel) || CodexManager.IsAnyOpen;
 
         // 패널이나 전체 지도가 열려 있으면 스캔 중단
         if (scanner != null)
@@ -262,12 +279,15 @@ public class FirstPersonHUD : MonoBehaviour
 
     private void HandlePanelKeys()
     {
+        if (CodexManager.ViewerOpen)
+            return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;
 
         // J: 임무 패널 토글 (열면 도감은 닫음)
-        if (keyboard[missionKey].wasPressedThisFrame)
+        if (keyboard[missionKey].wasPressedThisFrame && !CodexManager.CodexOpen)
         {
             bool open = !IsActive(missionPanel);
             SetActive(missionPanel, open);
@@ -280,19 +300,10 @@ public class FirstPersonHUD : MonoBehaviour
         // K: 도감 패널 토글 (열면 임무는 닫음)
         if (keyboard[codexKey].wasPressedThisFrame)
         {
-            bool open = !IsActive(codexPanel);
-            SetActive(codexPanel, open);
             SetActive(missionPanel, false);
 
-            if (open)
-                RefreshCodex();
-        }
-
-        // 도감이 열린 동안 새로 식별하면 목록 갱신
-        if (IsActive(codexPanel) && scanner != null &&
-            scanner.ScannedTargets.Count != lastCodexCount)
-        {
-            RefreshCodex();
+            if (CodexManager.Instance != null)
+                CodexManager.Instance.ToggleCodex();
         }
     }
 
@@ -345,6 +356,51 @@ public class FirstPersonHUD : MonoBehaviour
     {
         if (target != null)
             target.text = value;
+    }
+
+    // 글자와 스캔 박스에 어두운 윤곽선을 둘러 밝은 화면에서도 읽히게 함
+    private void ApplyReadability()
+    {
+        TMP_Text[] texts = { targetText, statusText, compactStatusText, headingText };
+        foreach (TMP_Text t in texts)
+        {
+            if (t == null)
+                continue;
+
+            t.outlineWidth = textOutlineWidth;
+            t.outlineColor = outlineColor;
+        }
+
+        // 박스 테두리: 어두운 그림자를 둘러서 선이 분리되어 보이게 함
+        if (boxEdges != null)
+        {
+            foreach (Graphic edge in boxEdges)
+                AddOutline(edge);
+        }
+
+        // 진행 막대: 어두운 배경과 윤곽선
+        if (progressRoot != null)
+        {
+            Image back = progressRoot.GetComponent<Image>();
+            if (back != null)
+            {
+                back.color = progressBackColor;
+                AddOutline(back);
+            }
+        }
+    }
+
+    private void AddOutline(Graphic target)
+    {
+        if (target == null)
+            return;
+
+        Outline o = target.GetComponent<Outline>();
+        if (o == null)
+            o = target.gameObject.AddComponent<Outline>();
+
+        o.effectColor = outlineColor;
+        o.effectDistance = new Vector2(2f, -2f);
     }
 
     #endregion
