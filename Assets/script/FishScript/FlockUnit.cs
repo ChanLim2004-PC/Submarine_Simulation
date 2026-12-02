@@ -5,6 +5,10 @@ using UnityEngine;
 
 public class FlockUnit : MonoBehaviour
 {
+    [Header("Model Axis Fix (모델 축이 90도/180도 돌아간 경우 입력)")]
+    public Vector3 rotationOffset = Vector3.zero;
+
+    [HideInInspector] public Vector3 moveDirection;
     [SerializeField] private float _FOVAngle;
     public float FOVAngle { get { return _FOVAngle; } }
 

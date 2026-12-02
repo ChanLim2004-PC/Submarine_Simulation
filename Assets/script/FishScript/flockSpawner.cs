@@ -3,14 +3,14 @@ using UnityEngine;
 public class FlockSpawner : MonoBehaviour
 {
     [Header("Spawn Prefabs")]
-    [SerializeField] private GameObject[] flockPrefabs; 
+    [SerializeField] private GameObject[] flockPrefabs;
 
     public int spawnCount = 5;
 
     [Header("Spawn Around Camera")]
-    [SerializeField] private float spawnDistanceMin = 10f;   
-    [SerializeField] private float spawnDistanceMax = 100f;  
-    [SerializeField] private float spawnSpreadRadius = 30f;  
+    [SerializeField] private float spawnDistanceMin = 35f;
+    [SerializeField] private float spawnDistanceMax = 90f;
+    [SerializeField] private float spawnSpreadRadius = 40f;
 
     void Start()
     {
@@ -20,12 +20,7 @@ public class FlockSpawner : MonoBehaviour
     void SpawnFlockAroundCamera()
     {
         Camera cam = Camera.main;
-        if (cam == null) return;
-
-        if (flockPrefabs == null || flockPrefabs.Length == 0)
-        {
-            return;
-        }
+        if (cam == null || flockPrefabs == null || flockPrefabs.Length == 0) return;
 
         Transform camTransform = cam.transform;
 
@@ -45,11 +40,16 @@ public class FlockSpawner : MonoBehaviour
 
             float randomDistance = Random.Range(spawnDistanceMin, spawnDistanceMax);
             Vector3 baseSpawnPos = camTransform.position + (camTransform.forward * randomDistance);
-
             Vector3 randomOffset = Random.insideUnitSphere * spawnSpreadRadius;
             Vector3 finalSpawnPos = baseSpawnPos + randomOffset;
 
-            Instantiate(selectedPrefab, finalSpawnPos, camTransform.rotation);
+            Vector3 randomDir = Random.onUnitSphere;
+            randomDir.y *= 0.3f;
+            Quaternion spawnRot = randomDir.sqrMagnitude > 0.001f
+                ? Quaternion.LookRotation(-randomDir.normalized)
+                : Quaternion.LookRotation(-camTransform.forward);
+
+            Instantiate(selectedPrefab, finalSpawnPos, spawnRot);
         }
     }
 }
