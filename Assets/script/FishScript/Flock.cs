@@ -21,8 +21,11 @@ public class Flock : MonoBehaviour
     [SerializeField] private float _maxSpeed;
     public float maxSpeed { get { return _maxSpeed; } }
 
-    [Header("Detection Distances")]
+    [Header("Steering & Turn Inertia")]
+    [Range(0.05f, 1.5f)]
+    [SerializeField] private float turnSmoothTime = 0.35f; // 클수록 묵직하고 부드럽게 선회
 
+    [Header("Detection Distances")]
     [Range(0, 10)]
     [SerializeField] private float _cohesionDistance;
     public float cohesionDistance { get { return _cohesionDistance; } }
@@ -35,17 +38,15 @@ public class Flock : MonoBehaviour
     [SerializeField] private float _aligementDistance;
     public float aligementDistance { get { return _aligementDistance; } }
 
-    [Range(0, 10)]
-    [SerializeField] private float _obstacleDistance;
+    [Range(0, 50)]
+    [SerializeField] private float _obstacleDistance = 18f;
     public float obstacleDistance { get { return _obstacleDistance; } }
 
     [Range(0, 100)]
     [SerializeField] private float _boundsDistance;
     public float boundsDistance { get { return _boundsDistance; } }
 
-
     [Header("Behaviour Weights")]
-
     [Range(0, 10)]
     [SerializeField] private float _cohesionWeight;
     public float cohesionWeight { get { return _cohesionWeight; } }
@@ -63,27 +64,32 @@ public class Flock : MonoBehaviour
     public float boundsWeight { get { return _boundsWeight; } }
 
     [Range(0, 100)]
-    [SerializeField] private float _obstacleWeight;
+    [SerializeField] private float _obstacleWeight = 25f;
+    public float obstacleWeight { get { return _obstacleWeight; } }
 
     [Header("Camera & Move Setup")]
-    [SerializeField] private float moveInterval = 3f;      // 위치를 랜덤하게 바꿀 주기 (초)
-    [SerializeField] private float wanderRadius = 15f;     // 카메라 주변에서 움직일 최대 반경
-    [SerializeField] private float moveSpeed = 5f;         // 부드럽게 이동하는 속도
+    [SerializeField] private float moveInterval = 3f;
+    [SerializeField] private float wanderRadius = 30f;
+    [SerializeField] private float moveSpeed = 5f;
 
     [Header("Camera Culling & Recycling Setup")]
-    [SerializeField] private float maxFollowDistance = 10f; // 카메라로부터 이 거리 이상 멀어지면 재배치
-    [SerializeField] private float spawnDistanceMin = 10f;   // 재배치될 때 최소 거리
-    [SerializeField] private float spawnDistanceMax = 10f;  // 재배치될 때 최대 거리
-    [SerializeField] private float spawnSpreadRadius = 30f;  // 퍼지는 반경
+    [SerializeField] private float maxFollowDistance = 100f;
+    [SerializeField] private float spawnDistanceMin = 55f;
+    [SerializeField] private float spawnDistanceMax = 95f;
+    [SerializeField] private float spawnSpreadRadius = 35f;
 
     [Header("Ocean Layer Active Range (이 매니저가 켜질 수심 구간)")]
-    [SerializeField] private float minActiveDepth = 0f;    
-    [SerializeField] private float maxActiveDepth = 0f; 
+    [SerializeField] private float minActiveDepth = 0f;
+    [SerializeField] private float maxActiveDepth = 0f;
+
+    [Header("Obstacle & Terrain Avoidance (잠수함 + 지형 레이어 모두 체크)")]
+    [SerializeField] private LayerMask terrainLayer;
 
     private Vector3 targetWanderPosition;
     private float timer;
+    private Collider[] overlapBuffer = new Collider[8];
+    private Vector3[] unitAvoidMemory;
 
-    public float obstacleWeight { get { return _obstacleWeight; } }
     public FlockUnit[] allUnits { get; set; }
 
     private void Start()
@@ -93,43 +99,41 @@ public class Flock : MonoBehaviour
 
     private void DepthSpawn(Camera cam)
     {
-	if (cam == null || allUnits == null) return;
+        if (cam == null || allUnits == null) return;
 
-	float currentDepth = 0 - cam.transform.position.y;
-	currentDepth = Mathf.Max(0f, currentDepth);
+        float currentDepth = Mathf.Max(0f, 0f - cam.transform.position.y);
+        float densityRatio;
+        float fadeMargin = 20f;
 
-	float densityRatio;
-	float fadeMargin = 20f; 
+        if (currentDepth >= minActiveDepth && currentDepth < maxActiveDepth)
+        {
+            if (currentDepth >= maxActiveDepth - fadeMargin)
+            {
+                densityRatio = Mathf.InverseLerp(maxActiveDepth, maxActiveDepth - fadeMargin, currentDepth);
+            }
+            else
+            {
+                densityRatio = 1.0f;
+            }
+        }
+        else
+        {
+            densityRatio = 0f;
+        }
 
-	if (currentDepth >= minActiveDepth && currentDepth < maxActiveDepth)
-	{
-	    if (currentDepth >= maxActiveDepth - fadeMargin)
-	    {
-		densityRatio = Mathf.InverseLerp(maxActiveDepth, maxActiveDepth - fadeMargin, currentDepth);
-	    }
-	    else
-	    {
-		densityRatio = 1.0f;
-	    }
-	}
-	else
-	{
-	    densityRatio = 0f; 
-	}
+        int activeCount = Mathf.RoundToInt(allUnits.Length * densityRatio);
 
-	int activeCount = Mathf.RoundToInt(allUnits.Length * densityRatio);
-
-	for (int i = 0; i < allUnits.Length; i++)
-	{
-	    if (allUnits[i] != null)
-	    {
-		bool shouldBeActive = i < activeCount;
-		if (allUnits[i].gameObject.activeSelf != shouldBeActive)
-		{
-		    allUnits[i].gameObject.SetActive(shouldBeActive);
-		}
-	    }
-	}
+        for (int i = 0; i < allUnits.Length; i++)
+        {
+            if (allUnits[i] != null)
+            {
+                bool shouldBeActive = i < activeCount;
+                if (allUnits[i].gameObject.activeSelf != shouldBeActive)
+                {
+                    allUnits[i].gameObject.SetActive(shouldBeActive);
+                }
+            }
+        }
     }
 
     private void moveFlock(Camera cam)
@@ -141,41 +145,139 @@ public class Flock : MonoBehaviour
         {
             timer = 0f;
             Vector3 randomOffset = UnityEngine.Random.insideUnitSphere * wanderRadius;
-
-            targetWanderPosition = cam.transform.position + (cam.transform.forward * 10f) + randomOffset;
+            targetWanderPosition = cam.transform.position + (cam.transform.forward * 45f) + randomOffset;
         }
 
         transform.position = Vector3.MoveTowards(transform.position, targetWanderPosition, moveSpeed * Time.deltaTime);
     }
+
     private void recycleFlock(Camera cam)
     {
-        if (cam != null)
+        if (cam == null || allUnits == null) return;
+
+        Transform camTransform = cam.transform;
+
+        for (int i = 0; i < allUnits.Length; i++)
         {
-            Transform camTransform = cam.transform;
+            if (allUnits[i] == null) continue;
 
-            for (int i = 0; i < allUnits.Length; i++)
+            Vector3 toUnit = allUnits[i].myTransform.position - camTransform.position;
+            float distanceToCam = toUnit.magnitude;
+
+            if (distanceToCam > 0.001f)
             {
-                if (allUnits[i] == null) continue;
+                float dot = Vector3.Dot(camTransform.forward, toUnit.normalized);
+                bool isInFrontView = dot > 0.2f && distanceToCam < maxFollowDistance * 1.4f;
+                if (isInFrontView) continue;
+            }
 
-                float distanceToCam = Vector3.Distance(allUnits[i].myTransform.position, camTransform.position);
+            if (distanceToCam > maxFollowDistance)
+            {
+                float randomDistance = UnityEngine.Random.Range(spawnDistanceMin, spawnDistanceMax);
 
-                if (distanceToCam > maxFollowDistance || distanceToCam < 5f)
+                Vector3 rawSide = camTransform.right * UnityEngine.Random.Range(-1f, 1f)
+                                + camTransform.up * UnityEngine.Random.Range(-0.6f, 0.6f);
+                if (rawSide.sqrMagnitude < 0.001f) rawSide = camTransform.right;
+
+                Vector3 sideOffset = rawSide.normalized * spawnSpreadRadius;
+                Vector3 newSpawnPos = camTransform.position + (camTransform.forward * randomDistance) + sideOffset;
+
+                Vector3 newMoveDir = camTransform.forward;
+                allUnits[i].myTransform.position = newSpawnPos;
+                allUnits[i].currentVelocity = Vector3.zero;
+                allUnits[i].moveDirection = newMoveDir;
+
+                // 기존 기준(-newMoveDir)에 프리팹별 회전 오프셋을 함께 적용
+                Quaternion baseRot = Quaternion.LookRotation(-newMoveDir);
+                allUnits[i].myTransform.rotation = baseRot * Quaternion.Euler(allUnits[i].rotationOffset);
+
+                if (unitAvoidMemory != null && i < unitAvoidMemory.Length)
                 {
-                    float randomDistance = UnityEngine.Random.Range(spawnDistanceMin, spawnDistanceMax);
-                    Vector3 basePos = camTransform.position + (camTransform.forward * randomDistance);
-                    Vector3 randomOffset = UnityEngine.Random.insideUnitSphere * spawnSpreadRadius;
-                    Vector3 newSpawnPos = basePos + randomOffset;
-
-                    allUnits[i].myTransform.position = newSpawnPos;
-
-                    allUnits[i].currentVelocity = Vector3.zero;
-                    allUnits[i].myTransform.rotation = camTransform.rotation;
+                    unitAvoidMemory[i] = Vector3.zero;
                 }
             }
         }
     }
+
+    private Vector3 ComputeNaturalAvoidance(int index, Vector3 pos, Vector3 forwardDir)
+    {
+        int hitCount = Physics.OverlapSphereNonAlloc(pos, 1.5f, overlapBuffer, terrainLayer);
+        if (hitCount > 0)
+        {
+            Vector3 pushAccum = Vector3.zero;
+            for (int c = 0; c < hitCount; c++)
+            {
+                Vector3 closest = overlapBuffer[c].ClosestPoint(pos);
+                Vector3 pushOut = pos - closest;
+                if (pushOut.sqrMagnitude < 0.001f)
+                {
+                    pushOut = (pos - overlapBuffer[c].bounds.center).normalized;
+                }
+                pushAccum += pushOut.normalized;
+            }
+
+            Vector3 tangent = Vector3.ProjectOnPlane(forwardDir, pushAccum.normalized);
+            return (pushAccum.normalized + tangent.normalized * 0.8f).normalized * 1.5f;
+        }
+
+        Vector3 rightDir = Vector3.Cross(Vector3.up, forwardDir);
+        if (rightDir.sqrMagnitude < 0.001f) rightDir = Vector3.right;
+        rightDir.Normalize();
+
+        Vector3 leftFeeler = (forwardDir * 0.88f - rightDir * 0.47f).normalized;
+        Vector3 rightFeeler = (forwardDir * 0.88f + rightDir * 0.47f).normalized;
+
+        bool hitCenter = Physics.SphereCast(pos, 0.6f, forwardDir, out RaycastHit centerHit, obstacleDistance, terrainLayer);
+        bool hitLeft = Physics.Raycast(pos, leftFeeler, out RaycastHit leftHit, obstacleDistance * 0.85f, terrainLayer);
+        bool hitRight = Physics.Raycast(pos, rightFeeler, out RaycastHit rightHit, obstacleDistance * 0.85f, terrainLayer);
+
+        if (!hitCenter && !hitLeft && !hitRight)
+        {
+            return Vector3.zero;
+        }
+
+        Vector3 steer = Vector3.zero;
+
+        if (hitCenter)
+        {
+            float proximity = 1f - Mathf.Clamp01(centerHit.distance / obstacleDistance);
+            float curve = proximity * proximity;
+
+            Vector3 slideDir = Vector3.ProjectOnPlane(forwardDir, centerHit.normal);
+
+            if (slideDir.sqrMagnitude < 0.04f)
+            {
+                float sideSign = (index % 2 == 0) ? 1f : -1f;
+                slideDir = Vector3.Cross(centerHit.normal, Vector3.up) * sideSign + Vector3.up * 0.2f;
+            }
+
+            Vector3 blended = Vector3.Lerp(slideDir.normalized, centerHit.normal, curve * 0.65f);
+            steer += blended.normalized * (0.4f + curve * 1.4f);
+        }
+
+        if (hitLeft && !hitRight)
+        {
+            float p = 1f - Mathf.Clamp01(leftHit.distance / (obstacleDistance * 0.85f));
+            steer += rightDir * (0.5f + p);
+        }
+        else if (hitRight && !hitLeft)
+        {
+            float p = 1f - Mathf.Clamp01(rightHit.distance / (obstacleDistance * 0.85f));
+            steer -= rightDir * (0.5f + p);
+        }
+
+        return steer;
+    }
+
     private void Update()
     {
+        if (allUnits == null || allUnits.Length == 0) return;
+
+        if (unitAvoidMemory == null || unitAvoidMemory.Length != allUnits.Length)
+        {
+            unitAvoidMemory = new Vector3[allUnits.Length];
+        }
+
         Camera cam = Camera.main;
         DepthSpawn(cam);
         recycleFlock(cam);
@@ -184,24 +286,28 @@ public class Flock : MonoBehaviour
         NativeArray<Vector3> unitForwardDirections = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
         NativeArray<Vector3> unitCurrentVelocities = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
         NativeArray<Vector3> unitPositions = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
-        NativeArray<Vector3> cohesionNeighbours = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
-        NativeArray<Vector3> avoidanceNeighbours = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
-        NativeArray<Vector3> aligementNeighbours = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
-        NativeArray<Vector3> aligementNeighboursDirecions = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
         NativeArray<float> allUnitsSpeeds = new NativeArray<float>(allUnits.Length, Allocator.TempJob);
-        NativeArray<float> neighbourSpeeds = new NativeArray<float>(allUnits.Length, Allocator.TempJob);
+        NativeArray<Vector3> obstacleAvoidanceDirs = new NativeArray<Vector3>(allUnits.Length, Allocator.TempJob);
 
         for (int i = 0; i < allUnits.Length; i++)
         {
-            unitForwardDirections[i] = allUnits[i].myTransform.forward;
+            Vector3 pos = allUnits[i].myTransform.position;
+
+            // 회전 오프셋(90도 등)에 오염되지 않은 실제 진행 방향을 기준으로 계산
+            Vector3 forwardDir = allUnits[i].moveDirection.sqrMagnitude > 0.001f
+                ? allUnits[i].moveDirection.normalized
+                : -allUnits[i].myTransform.forward;
+
+            Vector3 targetAvoid = ComputeNaturalAvoidance(i, pos, forwardDir);
+
+            float blendSpeed = targetAvoid.sqrMagnitude > 0.001f ? 6f : 2.5f;
+            unitAvoidMemory[i] = Vector3.Lerp(unitAvoidMemory[i], targetAvoid, Time.deltaTime * blendSpeed);
+
+            obstacleAvoidanceDirs[i] = unitAvoidMemory[i];
+            unitForwardDirections[i] = -forwardDir; // 기존 MoveJob의 -forward 기준과 호환
             unitCurrentVelocities[i] = allUnits[i].currentVelocity;
-            unitPositions[i] = allUnits[i].myTransform.position;
-            cohesionNeighbours[i] = Vector3.zero;
-            avoidanceNeighbours[i] = Vector3.zero;
-            aligementNeighbours[i] = Vector3.zero;
-            aligementNeighboursDirecions[i] = Vector3.zero;
+            unitPositions[i] = pos;
             allUnitsSpeeds[i] = allUnits[i].speed;
-            neighbourSpeeds[i] = 0f;
         }
 
         MoveJob moveJob = new MoveJob
@@ -209,17 +315,12 @@ public class Flock : MonoBehaviour
             unitForwardDirections = unitForwardDirections,
             unitCurrentVelocities = unitCurrentVelocities,
             unitPositions = unitPositions,
-            cohesionNeighbours = cohesionNeighbours,
-            avoidanceNeighbours = avoidanceNeighbours,
-            aligementNeighbours = aligementNeighbours,
-            aligementNeighboursDirecions = aligementNeighboursDirecions,
             allUnitsSpeeds = allUnitsSpeeds,
-            neighbourSpeeds = neighbourSpeeds,
+            obstacleAvoidanceDirs = obstacleAvoidanceDirs,
             cohesionDistance = cohesionDistance,
             avoidanceDistance = avoidanceDistance,
             aligementDistance = aligementDistance,
             boundsDistance = boundsDistance,
-            obstacleDistance = obstacleDistance,
             cohesionWeight = cohesionWeight,
             avoidanceWeight = avoidanceWeight,
             aligementWeight = aligementWeight,
@@ -228,16 +329,27 @@ public class Flock : MonoBehaviour
             fovAngle = 270f,
             minSpeed = minSpeed,
             maxSpeed = maxSpeed,
-            smoothDamp = 0.1f,
+            smoothDamp = turnSmoothTime,
             flockPosition = transform.position,
             deltaTime = Time.deltaTime
         };
 
         JobHandle handle = moveJob.Schedule(allUnits.Length, 5);
         handle.Complete();
+
         for (int i = 0; i < allUnits.Length; i++)
         {
-            allUnits[i].myTransform.forward = unitForwardDirections[i];
+            Vector3 actualMoveDir = -unitForwardDirections[i];
+            if (actualMoveDir.sqrMagnitude > 0.0001f)
+            {
+                actualMoveDir.Normalize();
+                allUnits[i].moveDirection = actualMoveDir;
+
+                // 기존 기준(-actualMoveDir)에 프리팹별 회전 오프셋을 추가로 적용
+                Quaternion baseRot = Quaternion.LookRotation(-actualMoveDir);
+                allUnits[i].myTransform.rotation = baseRot * Quaternion.Euler(allUnits[i].rotationOffset);
+            }
+
             allUnits[i].myTransform.position = unitPositions[i];
             allUnits[i].currentVelocity = unitCurrentVelocities[i];
             allUnits[i].speed = allUnitsSpeeds[i];
@@ -246,35 +358,36 @@ public class Flock : MonoBehaviour
         unitForwardDirections.Dispose();
         unitCurrentVelocities.Dispose();
         unitPositions.Dispose();
-        cohesionNeighbours.Dispose();
-        avoidanceNeighbours.Dispose();
-        aligementNeighbours.Dispose();
-        aligementNeighboursDirecions.Dispose();
         allUnitsSpeeds.Dispose();
-        neighbourSpeeds.Dispose();
-
+        obstacleAvoidanceDirs.Dispose();
     }
 
     private void GenerateUnits()
     {
         if (flockUnits == null || flockUnits.Length == 0) return;
 
-        Camera cam = Camera.main;
-        Vector3 spawnCenter = cam != null ? cam.transform.position : transform.position;
+        Vector3 spawnCenter = transform.position;
+        float spawnRadius = spawnBounds.sqrMagnitude > 0.01f ? spawnBounds.magnitude : 15f;
 
         allUnits = new FlockUnit[flockSize];
+        unitAvoidMemory = new Vector3[flockSize];
+
         for (int i = 0; i < flockSize; i++)
         {
-            // 이 매니저에 등록된 프리팹들 중 하나를 골라서 생성
             FlockUnit selectedPrefab = flockUnits[UnityEngine.Random.Range(0, flockUnits.Length)];
-            var pos = spawnCenter + UnityEngine.Random.insideUnitSphere * 20f;
-            
-            var unit = Instantiate(selectedPrefab, pos, Quaternion.identity);
+            Vector3 pos = spawnCenter + UnityEngine.Random.insideUnitSphere * spawnRadius;
+
+            var unit = Instantiate(selectedPrefab, pos, transform.rotation);
             unit.AssignFlock(this);
             unit.InitializeSpeed(UnityEngine.Random.Range(minSpeed, maxSpeed));
+
+            Vector3 initialMoveDir = -transform.forward;
+            if (initialMoveDir.sqrMagnitude < 0.001f) initialMoveDir = Vector3.forward;
+            unit.moveDirection = initialMoveDir.normalized;
+            unit.myTransform.rotation = Quaternion.LookRotation(-unit.moveDirection) * Quaternion.Euler(unit.rotationOffset);
+
             allUnits[i] = unit;
         }
-
     }
 }
 
@@ -288,24 +401,16 @@ public struct MoveJob : IJobParallelFor
     [NativeDisableParallelForRestriction]
     public NativeArray<Vector3> unitPositions;
     [NativeDisableParallelForRestriction]
-    public NativeArray<Vector3> cohesionNeighbours;
-    [NativeDisableParallelForRestriction]
-    public NativeArray<Vector3> avoidanceNeighbours;
-    [NativeDisableParallelForRestriction]
-    public NativeArray<Vector3> aligementNeighbours;
-    [NativeDisableParallelForRestriction]
-    public NativeArray<Vector3> aligementNeighboursDirecions;
-    [NativeDisableParallelForRestriction]
     public NativeArray<float> allUnitsSpeeds;
-    [NativeDisableParallelForRestriction]
-    public NativeArray<float> neighbourSpeeds;
+
+    [ReadOnly]
+    public NativeArray<Vector3> obstacleAvoidanceDirs;
 
     public Vector3 flockPosition;
     public float cohesionDistance;
     public float avoidanceDistance;
     public float aligementDistance;
     public float boundsDistance;
-    public float obstacleDistance;
     public float cohesionWeight;
     public float avoidanceWeight;
     public float aligementWeight;
@@ -317,134 +422,106 @@ public struct MoveJob : IJobParallelFor
     public float smoothDamp;
     public float deltaTime;
 
-
     public void Execute(int index)
     {
-        //Find Neighbours
-        int cohesionIndex = 0;
-        int avoidanceIndex = 0;
-        int aligementIndex = 0;
+        Vector3 currentUnitPosition = unitPositions[index];
+        Vector3 actualForward = -unitForwardDirections[index]; // 실제 진행 방향
+
+        Vector3 cohesionSum = Vector3.zero;
+        int cohesionCount = 0;
+
+        Vector3 avoidanceSum = Vector3.zero;
+        int avoidanceCount = 0;
+
+        Vector3 aligementSum = Vector3.zero;
+        int aligementCount = 0;
+
+        float speedSum = 0f;
+
+        float cohesionDistSqr = cohesionDistance * cohesionDistance;
+        float avoidanceDistSqr = avoidanceDistance * avoidanceDistance;
+        float aligementDistSqr = aligementDistance * aligementDistance;
+
         for (int i = 0; i < unitPositions.Length; i++)
         {
-            Vector3 currentUnitPosition = unitPositions[index];
-            Vector3 currentNeighbourPosition = unitPositions[i];
-            Vector3 currentNeighbourDirection = unitForwardDirections[i];
-            if (currentUnitPosition != currentNeighbourPosition)
+            if (i == index) continue;
+
+            Vector3 neighbourPos = unitPositions[i];
+            float distSqr = Vector3.SqrMagnitude(currentUnitPosition - neighbourPos);
+
+            if (distSqr < cohesionDistSqr && IsInFov(actualForward, currentUnitPosition, neighbourPos, fovAngle))
             {
-                float currentDistanceToNeighbourSqr = Vector3.SqrMagnitude(currentUnitPosition - currentNeighbourPosition);
-                if (currentDistanceToNeighbourSqr < cohesionDistance * cohesionDistance)
-                {
-                    cohesionNeighbours[cohesionIndex] = currentNeighbourPosition;
-                    neighbourSpeeds[cohesionIndex] = allUnitsSpeeds[i];
-                    cohesionIndex++;
-                }
-                if (currentDistanceToNeighbourSqr < avoidanceDistance * avoidanceDistance)
-                {
-                    avoidanceNeighbours[avoidanceIndex] = currentNeighbourPosition;
-                    avoidanceIndex++;
-                }
-                if (currentDistanceToNeighbourSqr < aligementDistance * aligementDistance)
-                {
-                    aligementNeighbours[aligementIndex] = currentNeighbourPosition;
-                    aligementNeighboursDirecions[aligementIndex] = currentNeighbourDirection;
-                    aligementIndex++;
-                }
+                cohesionSum += neighbourPos;
+                speedSum += allUnitsSpeeds[i];
+                cohesionCount++;
+            }
+            if (distSqr < avoidanceDistSqr && IsInFov(actualForward, currentUnitPosition, neighbourPos, fovAngle))
+            {
+                avoidanceSum += (currentUnitPosition - neighbourPos);
+                avoidanceCount++;
+            }
+            if (distSqr < aligementDistSqr && IsInFov(actualForward, currentUnitPosition, neighbourPos, fovAngle))
+            {
+                aligementSum += (-unitForwardDirections[i]).normalized;
+                aligementCount++;
             }
         }
 
-        //Calculate speed
-        float speed = 0f;
-        if (cohesionNeighbours.Length != 0)
-        {
-            for (int i = 0; i < cohesionNeighbours.Length; i++)
-            {
-                speed += neighbourSpeeds[i];
-            }
-            speed /= cohesionNeighbours.Length;
-
-        }
+        // 속도 계산
+        float speed = cohesionCount > 0 ? (speedSum / cohesionCount) : allUnitsSpeeds[index];
         speed = Mathf.Clamp(speed, minSpeed, maxSpeed);
 
-        //Calculate cohesion
+        // Cohesion
         Vector3 cohesionVector = Vector3.zero;
-        if (cohesionNeighbours.Length != 0)
+        if (cohesionCount > 0)
         {
-            int cohesionNeighbourdInFOV = 0;
-            for (int i = 0; i <= cohesionIndex; i++)
-            {
-                if (IsInFov(unitForwardDirections[index], unitPositions[index], cohesionNeighbours[i], fovAngle) && cohesionNeighbours[i] != Vector3.zero)
-                {
-                    cohesionNeighbourdInFOV++;
-                    cohesionVector += cohesionNeighbours[i];
-                }
-            }
-            cohesionVector /= cohesionNeighbourdInFOV;
-            cohesionVector -= unitPositions[index];
+            cohesionVector = (cohesionSum / cohesionCount) - currentUnitPosition;
             cohesionVector = cohesionVector.normalized * cohesionWeight;
         }
 
-        //Calculate avoidance
+        // Avoidance
         Vector3 avoidanceVector = Vector3.zero;
-        if (avoidanceNeighbours.Length != 0)
+        if (avoidanceCount > 0)
         {
-            int avoidanceNeighbourdInFOV = 0;
-            for (int i = 0; i <= avoidanceIndex; i++)
-            {
-                if (IsInFov(unitForwardDirections[index], unitPositions[index], avoidanceNeighbours[i], fovAngle) && avoidanceNeighbours[i] != Vector3.zero)
-                {
-                    avoidanceNeighbourdInFOV++;
-                    avoidanceVector += (unitPositions[index] - avoidanceNeighbours[i]);
-                }
-            }
-
-            avoidanceVector /= avoidanceNeighbourdInFOV;
-            avoidanceVector = avoidanceVector.normalized * avoidanceWeight;
+            avoidanceVector = (avoidanceSum / avoidanceCount).normalized * avoidanceWeight;
         }
 
-        //Calculate aligement
+        // Alignment
         Vector3 aligementVector = Vector3.zero;
-        if (aligementNeighbours.Length != 0)
+        if (aligementCount > 0)
         {
-            int aligementNeighbourdInFOV = 0;
-            for (int i = 0; i <= aligementIndex; i++)
-            {
-                if (IsInFov(unitForwardDirections[index], unitPositions[index], aligementNeighbours[i], fovAngle) && aligementNeighbours[i] != Vector3.zero)
-                {
-                    aligementNeighbourdInFOV++;
-                    aligementVector += aligementNeighboursDirecions[i].normalized;
-                }
-            }
-            aligementVector /= aligementNeighbourdInFOV;
-            aligementVector = aligementVector.normalized * aligementWeight;
+            aligementVector = (aligementSum / aligementCount).normalized * aligementWeight;
         }
 
-        //Calculate bounds
-        Vector3 offsetToCenter = flockPosition - unitPositions[index];
+        // Bounds
+        Vector3 offsetToCenter = flockPosition - currentUnitPosition;
         bool isNearBound = offsetToCenter.magnitude >= boundsDistance * 0.9f;
-        Vector3 boundsVector = isNearBound ? offsetToCenter.normalized : Vector3.zero;
-        boundsVector *= boundsWeight;
+        Vector3 boundsVector = isNearBound ? offsetToCenter.normalized * boundsWeight : Vector3.zero;
 
-        //Move Unit
+        // Obstacle Avoidance
+        Vector3 obstacleVector = obstacleAvoidanceDirs[index] * obstacleWeight;
+
+        // 목표 방향 정규화 후 SmoothDamp 적용
+        Vector3 rawMoveVector = cohesionVector + avoidanceVector + aligementVector + boundsVector + obstacleVector;
+        Vector3 desiredDir = rawMoveVector.sqrMagnitude > 0.0001f ? rawMoveVector.normalized : actualForward;
+
         Vector3 currentVelocity = unitCurrentVelocities[index];
-        Vector3 moveVector = cohesionVector + avoidanceVector + aligementVector + boundsVector;
+        Vector3 smoothedDir = Vector3.SmoothDamp(actualForward, desiredDir, ref currentVelocity, smoothDamp, 10000f, deltaTime);
 
-        moveVector = Vector3.SmoothDamp(-unitForwardDirections[index], moveVector, ref currentVelocity, smoothDamp, 10000, deltaTime);
-
-        moveVector = moveVector.normalized * speed;
-        if (moveVector == Vector3.zero)
+        if (smoothedDir.sqrMagnitude < 0.0001f)
         {
-            moveVector = -unitForwardDirections[index];
+            smoothedDir = actualForward;
         }
-        unitPositions[index] = unitPositions[index] + moveVector * deltaTime;
-        unitForwardDirections[index] = -moveVector.normalized;
+        smoothedDir.Normalize();
+
+        unitPositions[index] = currentUnitPosition + (smoothedDir * speed) * deltaTime;
+        unitForwardDirections[index] = -smoothedDir;
         allUnitsSpeeds[index] = speed;
         unitCurrentVelocities[index] = currentVelocity;
-
-
     }
+
     private bool IsInFov(Vector3 forward, Vector3 unitPosition, Vector3 targetPosition, float angle)
     {
         return Vector3.Angle(forward, targetPosition - unitPosition) <= angle;
     }
-
 }

@@ -15,7 +15,7 @@ public class SeabedTerrainGenerator
         int resolution = 1025; // Unity heightmap 규칙: 2^n + 1
         float terrainWidth = 2000f;
         float terrainLength = 2000f;
-        float terrainHeight = 300f;
+        float terrainHeight = 420f; // 무광층(1000m)까지 닿도록 깊이 확장
 
         TerrainData terrainData = new TerrainData();
         terrainData.heightmapResolution = resolution;
@@ -32,7 +32,7 @@ public class SeabedTerrainGenerator
             float sx = Lerp01(rng, 0.12f, 0.88f);
             float sz = Lerp01(rng, 0.12f, 0.88f);
             float spread = Lerp01(rng, 0.014f, 0.032f);
-            float height = Lerp01(rng, 0.30f, 0.46f);
+            float height = Lerp01(rng, 0.00f, 0.05f); // 해수면 돌출 방지로 낮춤
             seamounts[i] = new Vector4(sx, sz, spread, height);
         }
 
@@ -49,7 +49,7 @@ public class SeabedTerrainGenerator
             Vector2 b = a + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * length;
             trenchStart[i] = a;
             trenchEnd[i] = b;
-            trenchDepth[i] = Lerp01(rng, 0.26f, 0.40f);
+            trenchDepth[i] = Lerp01(rng, 0.32f, 0.48f); // 더 깊게 파서 무광층까지 닿게
         }
 
         // abyssal hill 능선 방향
@@ -79,7 +79,7 @@ public class SeabedTerrainGenerator
                     float sx0 = wx - seamounts[i].x;
                     float sz0 = wz - seamounts[i].y;
                     float d02 = sx0 * sx0 + sz0 * sz0;
-                    float hotspot = Mathf.Exp(-d02 / (seamounts[i].z * 3.2f));
+                    float hotspot = Mathf.Exp(-d02 / (seamounts[i].z * 0.9f)); // 거친 지형 판정 범위를 봉우리 범위에 맞게 좁힘 (해수면 돌출 방지)
                     ruggedMask = Mathf.Max(ruggedMask, hotspot);
                 }
                 ruggedMask = Mathf.SmoothStep(0.15f, 0.9f, ruggedMask);

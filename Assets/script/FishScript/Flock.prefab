@@ -46,20 +46,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Flock
   flockUnits:
   - {fileID: -8909912604268614333, guid: a20ffe8d10c78534cafd817b38517e05, type: 3}
-  flockSize: 100
+  flockSize: 200
   spawnBounds: {x: 1, y: 0.5, z: 1}
   _minSpeed: 4.2
   _maxSpeed: 6.76
   _cohesionDistance: 1
   _avoidanceDistance: 1
   _aligementDistance: 1
-  _obstacleDistance: 1
+  _obstacleDistance: 5.85
   _boundsDistance: 1
   _cohesionWeight: 1
   _avoidanceWeight: 1
   _aligementWeight: 1
   _boundsWeight: 1
-  _obstacleWeight: 1
+  _obstacleWeight: 27.1
   moveInterval: 3
   wanderRadius: 50
   moveSpeed: 5
@@ -69,3 +69,6 @@ MonoBehaviour:
   spawnSpreadRadius: 15
   minActiveDepth: 0
   maxActiveDepth: 55
+  terrainLayer:
+    serializedVersion: 2
+    m_Bits: 64
