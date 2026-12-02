@@ -22639,7 +22639,7 @@ MonoBehaviour:
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
-  m_Dithering: 0
+  m_Dithering: 1
   m_ClearDepth: 1
   m_AllowXRRendering: 1
   m_AllowHDROutput: 1
@@ -595802,11 +595802,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1166219258020691715, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 1.2
       objectReference: {fileID: 0}
     - target: {fileID: 1166219258020691715, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.55
+      value: 2.36
       objectReference: {fileID: 0}
     - target: {fileID: 1166219258020691715, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -595840,10 +595840,24 @@ PrefabInstance:
       propertyPath: m_Name
       value: Searchlight
       objectReference: {fileID: 0}
+    - target: {fileID: 2056000537496826071, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.645
+      objectReference: {fileID: 0}
+    - target: {fileID: 1313131223144709170, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.645
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2217333943279819589, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7301100033}
+    - targetCorrespondingSourceObject: {fileID: 5140330000787442387, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7301100034}
     - targetCorrespondingSourceObject: {fileID: 2217333943279819589, guid: 8e51256eeaba05f4497600180158f0f7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7301100007}
@@ -596010,10 +596024,90 @@ MonoBehaviour:
   reverseSpin: 0
   hubCenterYZ: {x: 0, y: 15}
   spinRadius: 3
+--- !u!1 &7301100030
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7301100031}
+  - component: {fileID: 7301100032}
+  m_Layer: 0
+  m_Name: SearchlightBeamVolume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7301100031
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7301100030}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7301100032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7301100030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 10
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 87554b1ee6eb474a993070d1d1c6596a, type: 2}
+--- !u!114 &7301100033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7301100005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8bca95f7c947b4db5fb152a0d693d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  anisotropy: 0
+  scattering: 1
+  radius: 0.05
+--- !u!114 &7301100034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7301100004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c8bca95f7c947b4db5fb152a0d693d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  anisotropy: 0
+  scattering: 1
+  radius: 0.05
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 7301100031}
   - {fileID: 1921488227}
   - {fileID: 89225298}
   - {fileID: 2124700796}
