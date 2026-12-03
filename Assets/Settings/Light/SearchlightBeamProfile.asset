@@ -29,7 +29,7 @@ MonoBehaviour:
   active: 1
   distance:
     m_OverrideState: 1
-    m_Value: 36
+    m_Value: 70
   baseHeight:
     m_OverrideState: 1
     m_Value: 0
@@ -44,7 +44,7 @@ MonoBehaviour:
     m_Value: 0
   density:
     m_OverrideState: 1
-    m_Value: 0.087
+    m_Value: 0.1
   attenuationDistance:
     m_OverrideState: 1
     m_Value: 1000
