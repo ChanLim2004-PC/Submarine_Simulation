@@ -70,6 +70,7 @@ public class SearchlightController : MonoBehaviour
     {
         Vector3 pos = Vector3.zero;
         float widest = 0f;
+        float range = 0f;
         int count = 0;
         if (isOn && Lights != null)
         {
@@ -78,6 +79,7 @@ public class SearchlightController : MonoBehaviour
                 if (l == null || !l.isActiveAndEnabled || l.type != LightType.Spot) continue;
                 pos += l.transform.position;
                 widest = Mathf.Max(widest, l.spotAngle);
+                range = Mathf.Max(range, l.range);
                 count++;
             }
         }
@@ -101,7 +103,7 @@ public class SearchlightController : MonoBehaviour
         float cosOuter = Mathf.Cos(widest * 0.5f * Mathf.Deg2Rad);
         Shader.SetGlobalVector(PosId, new Vector4(pos.x, pos.y, pos.z, 1f));
         Shader.SetGlobalVector(DirId, new Vector4(dir.x, dir.y, dir.z, cosOuter));
-        Shader.SetGlobalVector(ParamsId, new Vector4(reachStart, gain, 0.25f, 0f));
+        Shader.SetGlobalVector(ParamsId, new Vector4(reachStart, gain, 0.25f, range));
     }
 
     void CollectLights()
