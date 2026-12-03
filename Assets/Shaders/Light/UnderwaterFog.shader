@@ -41,6 +41,11 @@ Shader "Light/UnderwaterFog"
             float4 _UW_SunColor;
             float4 _UW_DistortParams;    // x: 일렁임 세기(0이면 꺼짐), y: 촘촘함, z: 속도
 
+            // 탐조등 거리 보정 (SearchlightController가 설정, w가 0이면 꺼짐)
+            float4 _UW_SearchlightPos;      // xyz: 탐조등 위치, w: 켜짐 여부
+            float4 _UW_SearchlightDir;      // xyz: 비추는 방향, w: 원뿔 바깥 반각의 cos
+            float4 _UW_SearchlightParams;   // x: 보정이 시작되는 거리(m), y: 최대 배율, z: 원뿔 가장자리 부드러움
+
             #include "UnderwaterWaves.hlsl"   // 수면 셰이더와 같은 파도
 
             // 수면 sxz에서 굴절된 햇빛이 h만큼 아래 수평면에 닿는 위치
@@ -196,6 +201,19 @@ Shader "Light/UnderwaterFog"
                     // 모인 곳은 밝게, 퍼진 곳은 어둡게 (평균 밝기 유지)
                     float3 I = CausticFocus(worldPos, L, _Time.y, footprint);
                     src.rgb *= max(lerp(1.0, I, amount), 0.0);
+                }
+
+                // 탐조등 거리 보정
+                // 기본 스포트라이트는 거리 제곱에 반비례해 어두워져서 가까운 것만 밝고 먼 지형은 거의 안 보인다
+                // 시작 거리 너머에서는 거리에 비례해 밝기를 올려, 거리에 반비례하는 완만한 감쇠로 바꾼다
+                if (_UW_SearchlightPos.w > 0.5 && !isFar)
+                {
+                    float3 toPixel = worldPos - _UW_SearchlightPos.xyz;
+                    float lightDist = length(toPixel);
+                    float cosAngle = dot(toPixel / max(lightDist, 1e-4), _UW_SearchlightDir.xyz);
+                    float cone = smoothstep(_UW_SearchlightDir.w, _UW_SearchlightDir.w + _UW_SearchlightParams.z, cosAngle);
+                    float gain = clamp(lightDist / max(_UW_SearchlightParams.x, 0.1), 1.0, max(_UW_SearchlightParams.y, 1.0));
+                    src.rgb *= lerp(1.0, gain, cone);
                 }
 
                 // 3) 채널별 투과율 t = exp(-σ·d)
