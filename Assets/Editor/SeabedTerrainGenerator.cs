@@ -123,6 +123,10 @@ public class SeabedTerrainGenerator
                 // 고주파 디테일
                 h += (Fbm(wx * 60f, wz * 60f, 2) - 0.5f) * 0.012f;
 
+                // 기준 수심을 전체적으로 낮춤: 해구 없이도 평원/기슭 지역이 무광층 근처까지 닿도록
+                // (상대적 굴곡·해저산·해구 형태는 그대로 두고 전체를 균일하게 아래로 내림)
+                h -= 0.23f;
+
                 heights[z, x] = SoftCompress(h);
             }
         }
@@ -255,7 +259,8 @@ public class SeabedTerrainGenerator
                 float noise = Mathf.PerlinNoise(normX * 50f, normY * 50f) - 0.5f; // 경계가 너무 딱 떨어지지 않도록
 
                 float cliffWeight = Mathf.Clamp01(Mathf.InverseLerp(0.35f, 0.7f, steepness) + noise * 0.15f);
-                float rubbleBase = Mathf.InverseLerp(0.08f, 0.32f, steepness) + Mathf.InverseLerp(0.42f, 0.7f, height01) * 0.35f;
+                // height01 임계값도 낮아진 지형 기준 수심에 맞춰 비례 축소 (steepness는 각도 기반이라 영향 없음)
+                float rubbleBase = Mathf.InverseLerp(0.08f, 0.32f, steepness) + Mathf.InverseLerp(0.204f, 0.30f, height01) * 0.35f;
                 float rubbleWeight = Mathf.Clamp01(rubbleBase * (1f - cliffWeight) + noise * 0.12f);
                 float sedimentWeight = Mathf.Max(0f, 1f - cliffWeight - rubbleWeight);
 
