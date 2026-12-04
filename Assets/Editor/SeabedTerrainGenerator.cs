@@ -123,6 +123,10 @@ public class SeabedTerrainGenerator
                 // 고주파 디테일
                 h += (Fbm(wx * 60f, wz * 60f, 2) - 0.5f) * 0.012f;
 
+                // 기준 수심을 전체적으로 낮춤: 해구 없이도 평원/기슭 지역이 무광층 근처까지 닿도록
+                // (상대적 굴곡·해저산·해구 형태는 그대로 두고 전체를 균일하게 아래로 내림)
+                h -= 0.23f;
+
                 heights[z, x] = SoftCompress(h);
             }
         }
@@ -141,7 +145,7 @@ public class SeabedTerrainGenerator
         AssetDatabase.CreateAsset(terrainData, assetPath);
         AssetDatabase.SaveAssets();
 
-        PaintTerrainLayers(terrainData, folder);
+        PaintTerrainLayers(terrainData, folder, terrainHeight);
 
         // 기존 오브젝트 제거 후 재생성
         GameObject old = GameObject.Find("SeabedTerrain");
@@ -221,7 +225,7 @@ public class SeabedTerrainGenerator
     const string RockPackTexFolder = "Assets/StylizedRocksPackFREE/Textures/Rocks";
 
     // sand/rock 2겹 단색 얼룩 대신 실사진 텍스처 3겹(세디먼트/자갈/절벽)으로 교체 + 노멀맵 적용
-    static void PaintTerrainLayers(TerrainData terrainData, string baseFolder)
+    static void PaintTerrainLayers(TerrainData terrainData, string baseFolder, float terrainHeight)
     {
         string texFolder = $"{baseFolder}/Textures";
         if (!AssetDatabase.IsValidFolder(texFolder))
@@ -235,6 +239,11 @@ public class SeabedTerrainGenerator
             $"{RockPackTexFolder}/T_RockPack_Cliff_07_BC.tga", $"{RockPackTexFolder}/T_RockPack_Cliff_07_N.tga", 10f);
 
         terrainData.terrainLayers = new TerrainLayer[] { sedimentLayer, rubbleLayer, cliffLayer };
+
+        // 수심대 설정을 불러와 얕은 곳(유광층)일수록 모래색이 더 뚜렷하게 보이도록 보정
+        DepthSettings depthSettings = AssetDatabase.LoadAssetAtPath<DepthSettings>("Assets/Settings/Light/DepthSettings.asset");
+        UnderwaterProfile profile = AssetDatabase.LoadAssetAtPath<UnderwaterProfile>("Assets/Settings/Light/UnderwaterProfile.asset");
+        float terrainOriginY = -terrainHeight * 0.6f;
 
         int alphaRes = terrainData.alphamapResolution;
         float[,,] alphamap = new float[alphaRes, alphaRes, 3];
@@ -250,9 +259,24 @@ public class SeabedTerrainGenerator
                 float noise = Mathf.PerlinNoise(normX * 50f, normY * 50f) - 0.5f; // 경계가 너무 딱 떨어지지 않도록
 
                 float cliffWeight = Mathf.Clamp01(Mathf.InverseLerp(0.35f, 0.7f, steepness) + noise * 0.15f);
-                float rubbleBase = Mathf.InverseLerp(0.08f, 0.32f, steepness) + Mathf.InverseLerp(0.42f, 0.7f, height01) * 0.35f;
+                // height01 임계값도 낮아진 지형 기준 수심에 맞춰 비례 축소 (steepness는 각도 기반이라 영향 없음)
+                float rubbleBase = Mathf.InverseLerp(0.08f, 0.32f, steepness) + Mathf.InverseLerp(0.204f, 0.30f, height01) * 0.35f;
                 float rubbleWeight = Mathf.Clamp01(rubbleBase * (1f - cliffWeight) + noise * 0.12f);
                 float sedimentWeight = Mathf.Max(0f, 1f - cliffWeight - rubbleWeight);
+
+                // 수심이 얕을수록(유광층 0~200m) 경사와 무관하게 모래색이 두드러지도록 목표 비중 쪽으로 블렌드
+                // (이 맵은 얕은 지점 대부분이 해저산 꼭대기 근처라 원래 경사 기반 가중치가 이미 절벽 쪽으로 강하게 쏠려있어,
+                //  단순 보정으로는 티가 안 나서 목표값으로 직접 블렌드하는 방식을 씀)
+                if (depthSettings != null && profile != null)
+                {
+                    float worldY = terrainOriginY + height01 * terrainData.size.y;
+                    float displayDepth = depthSettings.ToDisplayDepth(worldY);
+                    float shallowBoost = Mathf.Clamp01(1f - displayDepth / Mathf.Max(1f, profile.photicBottom));
+                    shallowBoost = Mathf.Sqrt(shallowBoost); // 유광층 안쪽 넓은 범위에서도 모래빛이 일찍 드러나도록 완만하게 보정
+                    cliffWeight = Mathf.Lerp(cliffWeight, 0.05f, shallowBoost);
+                    rubbleWeight = Mathf.Lerp(rubbleWeight, 0.10f, shallowBoost);
+                    sedimentWeight = Mathf.Lerp(sedimentWeight, 0.85f, shallowBoost);
+                }
 
                 float total = cliffWeight + rubbleWeight + sedimentWeight;
                 alphamap[y, x, 0] = sedimentWeight / total;

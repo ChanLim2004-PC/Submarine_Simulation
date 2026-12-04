@@ -48,7 +48,8 @@ public class PropScatterGenerator
         {
             float steepness01 = Mathf.Clamp01(terrainData.GetSteepness(u, v) / 60f);
             float height01 = terrainData.GetInterpolatedHeight(u, v) / terrainData.size.y;
-            return Mathf.Clamp01(steepness01 * 0.7f + Mathf.InverseLerp(0.35f, 0.7f, height01) * 0.5f);
+            // 지형 기준 수심이 낮아져 height01 최대치가 내려간 만큼 임계값도 비례 축소
+            return Mathf.Clamp01(steepness01 * 0.7f + Mathf.InverseLerp(0.17f, 0.30f, height01) * 0.5f);
         }
 
         float RadiusAt(float u, float v) => Mathf.Lerp(maxRadius, minRadius, RuggednessAt(u, v));
@@ -285,7 +286,8 @@ public class PropScatterGenerator
         if (depthSettings == null || profile == null) return 1f;
         float displayDepth = depthSettings.ToDisplayDepth(worldY);
         if (displayDepth < profile.photicBottom) return 1f;
-        if (displayDepth < profile.twilightBottom) return 0.12f;
+        // 지형 기준 수심이 낮아져 광합성층이 지형 표면에 거의 안 남으므로, 박명층에서도 냉수성 산호가 어느정도 나오도록 비중 상향
+        if (displayDepth < profile.twilightBottom) return 0.3f;
         return 0f;
     }
 
