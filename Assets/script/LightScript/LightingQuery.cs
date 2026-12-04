@@ -22,6 +22,9 @@ public static class LightingQuery
     // 지형·바위가 Default 레이어라 Default를 쓰고, 잠수정 자신과 판정 대상 자신은 따로 걸러 낸다
     public static LayerMask OcclusionMask = 1 << 0;
 
+    // 가림 판정에서 대상 앞 이 거리(m) 안의 물체는 무시한다
+    public static float OcclusionEndMargin = 0.5f;
+
     static readonly List<SearchlightCone> coneBuffer = new List<SearchlightCone>();
     static readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
@@ -101,10 +104,12 @@ public static class LightingQuery
         if (OcclusionMask == 0) return false;
         Vector3 dir = to - from;
         float dist = dir.magnitude;
-        if (dist < 0.2f) return false;
+        // 대상 조금 앞에서 멈춘다. 대상에 바짝 붙거나 겹쳐 있는 바위·지형은 가리는 것으로 치지 않는다
+        // (바위 무더기나 땅에 반쯤 묻힌 대상이 스스로 가려진 것처럼 판정되는 것을 막음)
+        float reach = dist - OcclusionEndMargin;
+        if (reach <= 0f) return false;
 
-        // 대상 표면 바로 앞에서 멈춘다
-        int count = Physics.RaycastNonAlloc(from, dir / dist, hitBuffer, dist - 0.1f, OcclusionMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.RaycastNonAlloc(from, dir / dist, hitBuffer, reach, OcclusionMask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             Collider c = hitBuffer[i].collider;
