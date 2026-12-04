@@ -18,13 +18,19 @@ public static class LightingQuery
     // 관측에 충분한 밝기로 보는 기준
     public static float ObservationThreshold = 0.35f;
 
-    // 가림 판정에 쓸 레이어. 0이면 가림을 무시한다 (지형 레이어가 정해지면 설정)
-    public static LayerMask OcclusionMask = 0;
+    // 가림 판정에 쓸 레이어. 0이면 가림을 무시한다
+    // 지형·바위가 Default 레이어라 Default를 쓰고, 잠수정 자신과 판정 대상 자신은 따로 걸러 낸다
+    public static LayerMask OcclusionMask = 1 << 0;
+
+    // 가림 판정에서 대상 앞 이 거리(m) 안의 물체는 무시한다
+    public static float OcclusionEndMargin = 0.5f;
 
     static readonly List<SearchlightCone> coneBuffer = new List<SearchlightCone>();
+    static readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
     // 탐조등, 햇빛 중 가장 밝은 값
-    public static float GetLightExposure(Vector3 worldPos)
+    // ignore: 빛을 가리는 물체로 치지 않을 대상 (판정 대상 자신). 그 자식 충돌체까지 무시한다
+    public static float GetLightExposure(Vector3 worldPos, Transform ignore = null)
     {
         float best = SunExposure(worldPos);
 
@@ -33,15 +39,15 @@ public static class LightingQuery
         {
             float e = ConeExposure(cone, worldPos);
             if (e <= best) continue;
-            if (IsOccluded(cone.position, worldPos)) continue;
+            if (IsOccluded(cone.position, worldPos, ignore)) continue;
             best = e;
         }
         return best;
     }
 
-    public static bool IsLitForObservation(Vector3 worldPos)
+    public static bool IsLitForObservation(Vector3 worldPos, Transform ignore = null)
     {
-        return GetLightExposure(worldPos) >= ObservationThreshold;
+        return GetLightExposure(worldPos, ignore) >= ObservationThreshold;
     }
 
     // 켜져 있는 탐조등 원뿔을 모두 담아 준다. 물고기 Job에 넘길 때 쓴다
@@ -92,13 +98,37 @@ public static class LightingQuery
         return Mathf.Clamp01(1f - depth / Mathf.Max(1f, sys.profile.photicBottom));
     }
 
-    static bool IsOccluded(Vector3 from, Vector3 to)
+    // 탐조등에서 대상까지 직선 사이에 다른 물체가 있는지
+    static bool IsOccluded(Vector3 from, Vector3 to, Transform ignore)
     {
         if (OcclusionMask == 0) return false;
         Vector3 dir = to - from;
         float dist = dir.magnitude;
-        // 대상 자신에 맞지 않도록 조금 앞에서 멈춘다
-        return Physics.Raycast(from, dir / dist, dist - 0.1f, OcclusionMask, QueryTriggerInteraction.Ignore);
+        // 대상 조금 앞에서 멈춘다. 대상에 바짝 붙거나 겹쳐 있는 바위·지형은 가리는 것으로 치지 않는다
+        // (바위 무더기나 땅에 반쯤 묻힌 대상이 스스로 가려진 것처럼 판정되는 것을 막음)
+        float reach = dist - OcclusionEndMargin;
+        if (reach <= 0f) return false;
+
+        int count = Physics.RaycastNonAlloc(from, dir / dist, hitBuffer, reach, OcclusionMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = hitBuffer[i].collider;
+            if (ignore != null && c.transform.IsChildOf(ignore)) continue;   // 판정 대상 자신
+            if (IsSearchlightOwner(c)) continue;                             // 탐조등이 달린 잠수정 자신
+            return true;
+        }
+        return false;
+    }
+
+    // 충돌체가 탐조등을 달고 있는 물체(잠수정)의 것인지
+    static bool IsSearchlightOwner(Collider c)
+    {
+        foreach (var sl in SearchlightController.Active)
+        {
+            var body = sl.GetComponentInParent<Rigidbody>();
+            if (body != null ? c.attachedRigidbody == body : c.transform.IsChildOf(sl.transform.root)) return true;
+        }
+        return false;
     }
 
     static float Smooth(float t)
