@@ -33,6 +33,12 @@ float _Anisotropies[MAX_VISIBLE_LIGHTS + 1];
 float _Scatterings[MAX_VISIBLE_LIGHTS + 1];
 float _RadiiSq[MAX_VISIBLE_LIGHTS];
 
+// [Submarine_Simulation] 수정: 빛줄기도 물의 감쇠를 받게 한다 (수심대 시스템이 설정하는 전역 값)
+float3 _UW_Sigma;
+float _UW_Enabled;
+// [Submarine_Simulation] 수정: 광원 바로 앞이 하얗게 뭉치지 않게 이 거리(m) 안쪽의 밝기를 누른다
+static const float BEAM_NEAR_SOFTEN = 3.0;
+
 // Computes the ray origin, direction, and returns the reconstructed world position for orthographic projection.
 float3 ComputeOrthographicParams(float2 uv, float depth, out float3 ro, out float3 rd)
 {
@@ -180,7 +186,14 @@ float3 GetStepAdditionalLightsColor(float2 uv, float3 currPosWS, float3 rd, floa
             // newScattering = lerp(1.0, newScattering, additionalLightPos.w);
     
             float phase = CornetteShanksPhaseFunction(_Anisotropies[lightIndex], dot(rd, additionalLight.direction));
-            additionalLightsColor += (additionalLight.color * (additionalLight.shadowAttenuation * additionalLight.distanceAttenuation * phase * density * newScattering));
+
+            // [Submarine_Simulation] 수정: 1/d² 대신 1/(d² + k²)로 가까운 곳의 밝기를 누른다
+            float nearSoften = distToPosMagnitudeSq / (distToPosMagnitudeSq + BEAM_NEAR_SOFTEN * BEAM_NEAR_SOFTEN);
+            // [Submarine_Simulation] 수정: 광원 → 이 지점 → 카메라까지 물을 지난 거리만큼 채널별로 감쇠 (빨강이 먼저 사라진다)
+            float waterPath = sqrt(distToPosMagnitudeSq) + distance(currPosWS, GetCameraPositionWS());
+            float3 waterTransmittance = _UW_Enabled > 0.5 ? exp(-_UW_Sigma * waterPath) : float3(1.0, 1.0, 1.0);
+
+            additionalLightsColor += (additionalLight.color * waterTransmittance * (additionalLight.shadowAttenuation * additionalLight.distanceAttenuation * nearSoften * phase * density * newScattering));
         }
     LIGHT_LOOP_END
 

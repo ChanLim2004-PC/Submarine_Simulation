@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Flock
   flockUnits:
   - {fileID: -8909912604268614333, guid: a20ffe8d10c78534cafd817b38517e05, type: 3}
-  flockSize: 100
+  flockSize: 200
   spawnBounds: {x: 1, y: 0.5, z: 1}
   _minSpeed: 4.2
   _maxSpeed: 6.76

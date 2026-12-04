@@ -40,7 +40,11 @@ public class ScannableAutoAttach : MonoBehaviour
         else
         {
             // root가 없으면 씬의 최상위 오브젝트만 검사
-            foreach (GameObject go in SceneManager.GetActiveScene().GetRootGameObjects())
+            Scene scene = SceneManager.GetActiveScene();
+            if (!scene.isLoaded)
+                return;
+
+            foreach (GameObject go in scene.GetRootGameObjects())
                 TryAttach(go.transform);
         }
     }

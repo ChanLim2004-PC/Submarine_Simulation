@@ -44,6 +44,17 @@ public class PropellerEffects : MonoBehaviour
         hubLocal = new Vector3(hubX, hubCenterYZ.x, hubCenterYZ.y);
 
         SplitOffStillParts(mf);
+
+        // 프로펠러와 선체에서 나오는 거품
+        var bubbles = GetComponent<SubmarineBubbles>();
+        if (bubbles == null) bubbles = gameObject.AddComponent<SubmarineBubbles>();
+        bubbles.Setup(submarine, body, propeller.TransformPoint(hubLocal));
+
+        // 모터·프로펠러 소리
+        var motor = GetComponent<SubmarineMotorSound>();
+        if (motor == null) motor = gameObject.AddComponent<SubmarineMotorSound>();
+        motor.fullSpeed = fullSpeed;
+        motor.Setup(submarine, body);
     }
 
     // 프로펠러 부품에 같이 묶인 축 바깥 조각을 떼어 내, 돌지 않는 별도 오브젝트로 남긴다
