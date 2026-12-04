@@ -286,7 +286,8 @@ public class PropScatterGenerator
         if (depthSettings == null || profile == null) return 1f;
         float displayDepth = depthSettings.ToDisplayDepth(worldY);
         if (displayDepth < profile.photicBottom) return 1f;
-        if (displayDepth < profile.twilightBottom) return 0.12f;
+        // 지형 기준 수심이 낮아져 광합성층이 지형 표면에 거의 안 남으므로, 박명층에서도 냉수성 산호가 어느정도 나오도록 비중 상향
+        if (displayDepth < profile.twilightBottom) return 0.3f;
         return 0f;
     }
 
