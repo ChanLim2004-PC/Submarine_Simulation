@@ -224,14 +224,6 @@ public static class SubmarineHUDBuilder
         compact.rectTransform.offsetMax = new Vector2(-16f, 0f);
         fp.compactStatusText = compact;
 
-        // 하단 중앙: 키 안내
-        TextMeshProUGUI hint = CreateText("KeyHint", parent,
-            "[F] 스캔(길게)   [J] 임무   [K] 도감   [L] 탐조등[V] 3인칭 ", 22f,
-            TextAlignmentOptions.Center);
-        Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-            new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(900f, 36f));
-        hint.color = LabelColor;
-
         // 임무 / 도감 패널 (처음엔 꺼 둠)
         fp.missionPanel = CreatePanel(parent, "MissionPanel", "임무  (J)", out fp.missionBody);
         fp.codexPanel = CreatePanel(parent, "CodexPanel", "도감  (K)", out fp.codexBody);

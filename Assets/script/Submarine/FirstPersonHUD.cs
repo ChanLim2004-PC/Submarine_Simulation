@@ -135,9 +135,7 @@ public class FirstPersonHUD : MonoBehaviour
 
     void Update()
     {
-        HandlePanelKeys();
-
-        bool panelOpen = IsActive(missionPanel) || CodexManager.IsAnyOpen;
+        bool panelOpen = CodexManager.IsAnyOpen || MissionPanel.IsOpen || ControlsHelp.IsOpen;
 
         // 패널이나 전체 지도가 열려 있으면 스캔 중단
         if (scanner != null)
@@ -279,7 +277,7 @@ public class FirstPersonHUD : MonoBehaviour
 
     private void HandlePanelKeys()
     {
-        if (CodexManager.ViewerOpen)
+        if (CodexManager.ViewerOpen || ControlsHelp.IsOpen)
             return;
 
         Keyboard keyboard = Keyboard.current;
