@@ -199,6 +199,12 @@ public class FirstPersonHUD : MonoBehaviour
                 status = "식별 완료";
                 statusColor = normalColor;
                 break;
+
+            case ScanState.TooDark:
+                target = TargetLabel();
+                status = "너무 어두움: 탐조등을 비추세요";
+                statusColor = normalColor;
+                break;
         }
 
         // 방금 식별을 마쳤다면 완료 메시지를 우선 표시

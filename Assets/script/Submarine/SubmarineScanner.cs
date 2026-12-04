@@ -9,7 +9,8 @@ public enum ScanState
     NoTarget,        // 박스 안에 대상 없음
     Ready,           // 대상이 박스 안에 있음 (키를 누르면 시작)
     Scanning,        // 키를 누르는 중
-    AlreadyScanned   // 이미 식별한 대상
+    AlreadyScanned,  // 이미 식별한 대상
+    TooDark          // 대상이 어두워서 식별할 수 없음 (탐조등이나 햇빛이 필요)
 }
 
 public class SubmarineScanner : MonoBehaviour
@@ -46,6 +47,9 @@ public class SubmarineScanner : MonoBehaviour
     // 식별 완료 메시지를 보여줄 시간 (s)
     public float completeMessageSeconds = 2.5f;
 
+    // 대상이 빛(탐조등, 햇빛)을 충분히 받아야 식별 가능. 판정은 LightingQuery가 한다
+    public bool requireLighting = true;
+
     // 외부(패널, 지도)가 열려 있을 때 스캔을 막기 위한 플래그
     public bool inputBlocked;
 
@@ -59,6 +63,9 @@ public class SubmarineScanner : MonoBehaviour
 
     // 식별 진행도 (0 ~ 1)
     public float Progress { get; private set; }
+
+    // 현재 대상이 받는 빛의 양 (0 ~ 1). LightingQuery.ObservationThreshold 이상이면 식별 가능
+    public float TargetLightExposure { get; private set; }
 
     // 가장 최근에 식별한 대상과 완료 메시지 남은 시간
     public Scannable LastCompleted { get; private set; }
@@ -143,6 +150,19 @@ public class SubmarineScanner : MonoBehaviour
         {
             State = ScanState.AlreadyScanned;
             Progress = 1f;
+            return;
+        }
+
+        // 조명 판정: 대상의 중심과 카메라에서 가장 가까운 표면 중 더 밝은 쪽을 기준으로 함
+        // (큰 대상은 일부만 비춰도 식별할 수 있게)
+        TargetLightExposure = Mathf.Max(
+            LightingQuery.GetLightExposure(Target.WorldBounds.center, Target.transform),
+            LightingQuery.GetLightExposure(Target.ClosestPointTo(scanCamera.transform.position), Target.transform));
+
+        if (requireLighting && TargetLightExposure < LightingQuery.ObservationThreshold)
+        {
+            State = ScanState.TooDark;
+            Progress = 0f;
             return;
         }
 
