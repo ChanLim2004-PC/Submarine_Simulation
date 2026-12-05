@@ -37,6 +37,8 @@ public class ScanReticleUI : MonoBehaviour
     public string readyText = "F 길게 눌러 식별";
     public string scanningFormat = "대상 식별 중...  {0}%";
     public string alreadyText = "식별 완료";
+    // 대상이 어두워서 식별할 수 없을 때 (탐조등이나 햇빛이 필요)
+    public string tooDarkText = "너무 어두움: 탐조등 필요";
     public string completeBannerFormat = "식별 완료: {0}";
 
     [Header("색상")]
@@ -45,6 +47,7 @@ public class ScanReticleUI : MonoBehaviour
     public Color scanningColor = new Color(0.2f, 0.9f, 1f, 1f);
     public Color completeColor = new Color(0.4f, 0.9f, 0.6f, 1f);
     public Color doneColor = new Color(0.4f, 0.9f, 0.6f, 0.7f);
+    public Color tooDarkColor = new Color(1f, 0.55f, 0.3f, 1f);
     public Color cardColor = new Color(0.02f, 0.05f, 0.08f, 0.82f);
     public Color frameColor = new Color(0.4f, 0.7f, 0.85f, 1f);
     public Color outlineColor = new Color(0f, 0f, 0f, 0.85f);
@@ -186,7 +189,7 @@ public class ScanReticleUI : MonoBehaviour
 
         bool hasTarget = target != null &&
             (state == ScanState.Ready || state == ScanState.Scanning ||
-             state == ScanState.AlreadyScanned);
+             state == ScanState.AlreadyScanned || state == ScanState.TooDark);
 
         bool recentlyCompleted =
             scanner.CompletedTimeLeft > 0f && scanner.LastCompleted != null;
@@ -215,6 +218,7 @@ public class ScanReticleUI : MonoBehaviour
                 case ScanState.Ready: targetColor = readyColor; break;
                 case ScanState.Scanning: targetColor = scanningColor; break;
                 case ScanState.AlreadyScanned: targetColor = doneColor; break;
+                case ScanState.TooDark: targetColor = tooDarkColor; break;
             }
         }
 
@@ -330,6 +334,9 @@ public class ScanReticleUI : MonoBehaviour
                 break;
             case ScanState.AlreadyScanned:
                 statusText.text = alreadyText;
+                break;
+            case ScanState.TooDark:
+                statusText.text = tooDarkText;
                 break;
             default:
                 statusText.text = readyText;
