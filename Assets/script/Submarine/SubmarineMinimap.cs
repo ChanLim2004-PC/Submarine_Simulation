@@ -18,6 +18,10 @@ public class SubmarineMinimap : MonoBehaviour
     // 한글 표시가 필요하면 한글 TMP 폰트 에셋을 지정
     public TMP_FontAsset font;
 
+    [Header("지형 / 마커")]
+    // 씬의 MinimapTerrainBake (비워두면 자동 탐색, 없으면 수심 배경 없이 동작)
+    public MinimapTerrainBake bake;
+
     [Header("지도 범위")]
     // 원점 기준 지도의 반경 (m). 가로/세로 ±이 값
     public float mapHalfSize = 1000f;
@@ -85,6 +89,8 @@ public class SubmarineMinimap : MonoBehaviour
     private RectTransform mapBg;      // ±mapHalfSize 범위를 나타내는 배경
     private RectTransform subIcon;
     private Image dim;
+    private MinimapMarkerLayer markerLayer;
+    private TMP_Text tooltip;
 
     private readonly List<RectTransform> vLines = new List<RectTransform>();
     private readonly List<RectTransform> hLines = new List<RectTransform>();
@@ -113,6 +119,15 @@ public class SubmarineMinimap : MonoBehaviour
             return;
         }
 
+        // 지형 수심/등고선 텍스처 (지도 범위를 이 스크립트와 맞춰서 굽는다)
+        if (bake == null) bake = FindAnyObjectByType<MinimapTerrainBake>();
+        if (bake != null)
+        {
+            bake.mapCenter = Vector2.zero;
+            bake.mapHalfSize = mapHalfSize;
+            bake.Bake();
+        }
+
         BuildUI();
         SetFullMap(false);
     }
@@ -129,6 +144,8 @@ public class SubmarineMinimap : MonoBehaviour
 
         if (keyboard != null && keyboard[fullMapKey].wasPressedThisFrame && !CodexManager.IsAnyOpen)
             SetFullMap(!fullMap);
+
+        if (markerLayer != null) markerLayer.tooltipEnabled = fullMap;   // 툴팁은 전체 지도에서만
 
         if (fullMap && mouse != null)
             HandleMapInput(mouse);
@@ -264,6 +281,7 @@ public class SubmarineMinimap : MonoBehaviour
             label = label,
             labelRt = label.rectTransform
         });
+        MissionManager.ReportPing();
 
         // 잠수함 아이콘이 핑 위에 그려지도록
         subIcon.SetAsLastSibling();
@@ -389,6 +407,20 @@ public class SubmarineMinimap : MonoBehaviour
         return c + local / PanelHalf() * halfExtent;
     }
 
+    // 월드 -> 지도 중심 기준 px (마커 레이어용)
+    private Vector2 WorldToPanel(Vector3 p)
+    {
+        GetView(out Vector2 c, out float halfExtent);
+        return (new Vector2(p.x, p.z) - c) * (PanelHalf() / halfExtent);
+    }
+
+    // 지도 중심 기준 px -> 월드 (x, z)
+    private Vector2 PanelToWorld(Vector2 offset)
+    {
+        GetView(out Vector2 c, out float halfExtent);
+        return c + offset / PanelHalf() * halfExtent;
+    }
+
     #endregion
 
     #region UI 생성
@@ -430,6 +462,16 @@ public class SubmarineMinimap : MonoBehaviour
         // 지도 배경
         mapBg = CreateImage("Map", panel, mapColor).rectTransform;
         Center(mapBg);
+        if (bake != null && bake.Texture != null)
+        {
+            GameObject terrainObj = new GameObject("Terrain", typeof(RectTransform), typeof(RawImage));
+            terrainObj.transform.SetParent(mapBg, false);
+            Stretch((RectTransform)terrainObj.transform, 0f);
+
+            RawImage terrainImage = terrainObj.GetComponent<RawImage>();
+            terrainImage.texture = bake.Texture;
+            terrainImage.raycastTarget = false;
+        }
 
         // 격자선 (-mapHalfSize ~ +mapHalfSize, gridSpacing 간격)
         int lineCount = Mathf.RoundToInt(2f * mapHalfSize / gridSpacing) + 1;
@@ -462,6 +504,19 @@ public class SubmarineMinimap : MonoBehaviour
         Center(nose.rectTransform);
         nose.rectTransform.sizeDelta = new Vector2(4f, 6f);
         nose.rectTransform.anchoredPosition = new Vector2(0f, 10f);
+
+        // 툴팁 + 마커 레이어
+        tooltip = CreateText("Tooltip", panel, 16f);
+        tooltip.color = Color.white;
+        Center(tooltip.rectTransform);
+        tooltip.rectTransform.sizeDelta = new Vector2(220f, 44f);
+        tooltip.gameObject.SetActive(false);
+
+        markerLayer = gameObject.AddComponent<MinimapMarkerLayer>();
+        markerLayer.Initialize(panel, submarine.transform, bake, tooltip, WorldToPanel, PanelToWorld);
+
+        subIcon.SetAsLastSibling();          // 잠수함 아이콘이 마커 위
+        tooltip.transform.SetAsLastSibling(); // 툴팁이 가장 위
     }
 
     private Image CreateImage(string name, Transform parent, Color color)

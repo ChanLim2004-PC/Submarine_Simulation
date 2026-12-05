@@ -55,5 +55,49 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: da0cd7059a701b34c84d9d766f7b8e11, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6908507429921427109}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: da0cd7059a701b34c84d9d766f7b8e11, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8922445610065134451}
   m_SourcePrefab: {fileID: 100100000, guid: da0cd7059a701b34c84d9d766f7b8e11, type: 3}
+--- !u!1 &5779158225434158869 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: da0cd7059a701b34c84d9d766f7b8e11, type: 3}
+  m_PrefabInstance: {fileID: 6697653195655256644}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6908507429921427109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5779158225434158869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0504a6a20a641204f826ce726b716038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scannable
+  id: 88
+  displayName: "\uBB38\uC5B4(\uBCF4\uBB3C)"
+  description: 
+  maxScanDistance: 0
+--- !u!114 &8922445610065134451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5779158225434158869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bd0366adb56c7746bcdfdf178259271, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapMarker
+  type: 2
+  displayName: "\uBB38\uC5B4(\uBCF4\uBB3C)"
+  iconOverride: {fileID: 0}
+  alwaysVisible: 1
+  revealDistance: 150

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7987475375894145142}
   - component: {fileID: 5277587373461953724}
   - component: {fileID: 1301487041115006383}
+  - component: {fileID: -6596833531966637468}
   m_Layer: 6
   m_Name: SharkV1
   m_TagString: Untagged
@@ -107,3 +108,19 @@ MonoBehaviour:
   moveDirection: {x: 0, y: 0, z: 0}
   _FOVAngle: 270
   _smoothDamp: 0.5
+--- !u!114 &-6596833531966637468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5925960515861282153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0504a6a20a641204f826ce726b716038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scannable
+  id: 6
+  displayName: "\uC0C1\uC5B4"
+  description: 
+  maxScanDistance: 0

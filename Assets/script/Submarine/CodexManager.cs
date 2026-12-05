@@ -237,6 +237,8 @@ public class CodexManager : MonoBehaviour
         AddCell(entry);
         UpdateCodexHeader();
 
+        ExpeditionTracker.AddPhoto(photo, target.displayName);
+
         capturing = false;
         ShowViewer(entry, false);
     }
@@ -253,6 +255,7 @@ public class CodexManager : MonoBehaviour
             HideCanvasesOf(FindAnyObjectByType<FirstPersonHUD>());
             HideCanvasesOf(FindAnyObjectByType<SubmarineMinimap>());
             HideCanvasesOf(FindAnyObjectByType<ControlsHelp>());
+            HideCanvasesOf(FindAnyObjectByType<MissionPanel>());
             return;
         }
 

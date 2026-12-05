@@ -63,6 +63,7 @@ GameObject:
   - component: {fileID: 4725159170433929845}
   - component: {fileID: 1037754269718864370}
   - component: {fileID: 9014972006891291333}
+  - component: {fileID: 1011808966784573847}
   m_Layer: 6
   m_Name: Submarine
   m_TagString: Untagged
@@ -233,13 +234,37 @@ MonoBehaviour:
   scanCamera: {fileID: 0}
   viewMode: {fileID: 0}
   scanKey: 20
-  scanDuration: 2
-  scanDistance: 20
+  scanDuration: 1
+  scanDistance: 10
   scanBoxScreenRatio: 0.25
   requireLineOfSight: 1
   completeMessageSeconds: 2.5
+  requireLighting: 1
   inputBlocked: 0
 --- !u!114 &9014972006891291333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5600184360482421582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b2dc8ba85611fc4095f4aae162347da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlockSpawner
+  flockPrefabs:
+  - {fileID: 5378970300970570933, guid: 024787851a3ebdb4fa2ede50ca2c87b9, type: 3}
+  - {fileID: 5378970300970570933, guid: 878c581b726474643b1b55882d46da4e, type: 3}
+  - {fileID: 5378970300970570933, guid: d5cc7fd07e2c546448e24bde21109b57, type: 3}
+  - {fileID: 5378970300970570933, guid: 2434665f0970d5f449f38e58c3b9460d, type: 3}
+  - {fileID: 5378970300970570933, guid: 9141a52053295a142808e43f64163da8, type: 3}
+  - {fileID: 5378970300970570933, guid: 786a67850d7407b49997bb23ece6c7f1, type: 3}
+  spawnCount: 13
+  spawnDistanceMin: 1000
+  spawnDistanceMax: 1050
+  spawnSpreadRadius: 30
+--- !u!114 &1011808966784573847
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

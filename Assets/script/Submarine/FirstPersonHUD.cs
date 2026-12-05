@@ -15,6 +15,11 @@ public class FirstPersonHUD : MonoBehaviour
     public Camera targetCamera;
 
     [Header("스캔 UI")]
+    // 켜면 새 ScanReticleUI가 스캔 화면을 담당하고, 예전 스캔 박스는 숨김
+    public bool useNewScanUI = true;
+
+    private ScanReticleUI reticle;
+
     // 스캔 박스 (크기는 스캐너 설정에 맞춰 코드가 조절)
     public RectTransform scanBox;
 
@@ -121,6 +126,13 @@ public class FirstPersonHUD : MonoBehaviour
 
         if (applyReadability)
             ApplyReadability();
+
+        if (useNewScanUI)
+        {
+            reticle = GetComponent<ScanReticleUI>();
+            if (reticle == null)
+                reticle = gameObject.AddComponent<ScanReticleUI>();
+        }
     }
 
     // 3인칭으로 돌아가 이 HUD가 꺼질 때 패널을 닫고 스캔 입력 제한을 해제
@@ -156,6 +168,14 @@ public class FirstPersonHUD : MonoBehaviour
 
     private void UpdateScanUI(bool panelOpen)
     {
+        // 새 스캔 UI가 있으면 예전 스캔 박스는 숨기고 여기서 끝냄
+        if (useNewScanUI && reticle != null)
+        {
+            if (scanBox != null && scanBox.gameObject.activeSelf)
+                scanBox.gameObject.SetActive(false);
+            return;
+        }
+
         if (scanBox == null || scanner == null)
             return;
 
