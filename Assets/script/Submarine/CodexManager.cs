@@ -49,6 +49,9 @@ public class CodexManager : MonoBehaviour
     // 캡처할 때 반드시 보이게 둘 캔버스 (hideOnlyHud를 끈 경우에 사용)
     public Canvas[] keepVisibleCanvases;
 
+    [Header("키")]
+    public Key codexKey = Key.K;
+
     [Header("문구")]
     public string discoveredFormat = "{0} 발견!";
     public string closeHint = "ESC를 눌러 돌아가기";
@@ -166,6 +169,13 @@ public class CodexManager : MonoBehaviour
             return;
         }
 
+        // K: 도감 열기/닫기 (3인칭/1인칭 공통)
+        if (keyboard != null && keyboard[codexKey].wasPressedThisFrame)
+        {
+            ToggleCodex();
+            return;
+        }
+
         if (CodexOpen)
         {
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -227,6 +237,8 @@ public class CodexManager : MonoBehaviour
         AddCell(entry);
         UpdateCodexHeader();
 
+        ExpeditionTracker.AddPhoto(photo, target.displayName);
+
         capturing = false;
         ShowViewer(entry, false);
     }
@@ -242,6 +254,8 @@ public class CodexManager : MonoBehaviour
             HideCanvasesOf(FindAnyObjectByType<SubmarineHUD>());
             HideCanvasesOf(FindAnyObjectByType<FirstPersonHUD>());
             HideCanvasesOf(FindAnyObjectByType<SubmarineMinimap>());
+            HideCanvasesOf(FindAnyObjectByType<ControlsHelp>());
+            HideCanvasesOf(FindAnyObjectByType<MissionPanel>());
             return;
         }
 
@@ -405,7 +419,8 @@ public class CodexManager : MonoBehaviour
     // K 키에서 호출 (FirstPersonHUD가 호출)
     public void ToggleCodex()
     {
-        if (capturing || ViewerOpen || SubmarineMinimap.IsMapOpen)
+        if (capturing || ViewerOpen || SubmarineMinimap.IsMapOpen ||
+            ControlsHelp.IsOpen || MissionPanel.IsOpen)
             return;
 
         SetCodex(!CodexOpen);

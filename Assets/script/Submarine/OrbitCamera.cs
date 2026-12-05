@@ -96,7 +96,11 @@ public class OrbitCamera : MonoBehaviour
     // 지도, 도감, 사진 뷰어가 열려 있으면 카메라 마우스 입력을 막음
     private bool InputBlocked
     {
-        get { return SubmarineMinimap.IsMapOpen || CodexManager.IsAnyOpen; }
+        get
+        {
+            return SubmarineMinimap.IsMapOpen || CodexManager.IsAnyOpen ||
+                   ControlsHelp.IsOpen || MissionPanel.IsOpen;
+        }
     }
 
     #region 3인칭

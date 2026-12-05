@@ -32,10 +32,10 @@ public class SubmarineScanner : MonoBehaviour
     public Key scanKey = Key.F;
 
     // 식별에 필요한 시간 (s)
-    public float scanDuration = 2f;
+    public float scanDuration = 1f;
 
     // 기본 스캔 가능 거리 (m)
-    public float scanDistance = 20f;
+    public float scanDistance = 10f;
 
     // 스캔 박스 한 변 크기 (화면 높이 대비 비율)
     [Range(0.05f, 0.6f)]
@@ -195,6 +195,7 @@ public class SubmarineScanner : MonoBehaviour
         State = ScanState.AlreadyScanned;
 
         ScanCompleted?.Invoke(Target);
+        MissionManager.ReportScan(Target);
     }
 
     // 거리 안 + 박스와 겹침 + (선택) 시야가 트인 대상 중, 박스 중심에 가장 가까운 것

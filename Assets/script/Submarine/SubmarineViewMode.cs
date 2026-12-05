@@ -17,7 +17,7 @@ public class SubmarineViewMode : MonoBehaviour
 
     void Update()
     {
-        if (CodexManager.IsAnyOpen)
+        if (CodexManager.IsAnyOpen || MissionPanel.IsOpen)
             return;
 
         if (Keyboard.current == null)

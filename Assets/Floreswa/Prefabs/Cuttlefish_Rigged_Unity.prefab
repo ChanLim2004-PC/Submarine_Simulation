@@ -63,6 +63,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9b7c54ea929181c4b9134220c727d296, type: 3}
       insertIndex: -1
       addedObject: {fileID: -3189297535243124779}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9b7c54ea929181c4b9134220c727d296, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -2750328999646306174}
   m_SourcePrefab: {fileID: 100100000, guid: 9b7c54ea929181c4b9134220c727d296, type: 3}
 --- !u!1 &280117867406377214 stripped
 GameObject:
@@ -85,3 +88,19 @@ MonoBehaviour:
   moveDirection: {x: 0, y: 0, z: 0}
   _FOVAngle: 270
   _smoothDamp: 0.5
+--- !u!114 &-2750328999646306174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 280117867406377214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0504a6a20a641204f826ce726b716038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scannable
+  id: 4
+  displayName: "\uC2EC\uD574 \uAC11\uC624\uC9D5\uC5B4"
+  description: ' '
+  maxScanDistance: 0

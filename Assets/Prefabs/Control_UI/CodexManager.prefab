@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1060394752747061816
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7286246557319597630}
+  - component: {fileID: 8559685995578240364}
+  m_Layer: 0
+  m_Name: CodexManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7286246557319597630
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060394752747061816}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 532.09235, y: -85.23341, z: 547.21326}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8559685995578240364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060394752747061816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f01c6f9676610c408dbf33cfbb2cba4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CodexManager
+  scanner: {fileID: 0}
+  font: {fileID: 0}
+  maxPhotoWidth: 1280
+  hideOnlyHud: 1
+  keepVisibleCanvases: []
+  discoveredFormat: "{0} \uBC1C\uACAC!"
+  closeHint: "ESC\uB97C \uB20C\uB7EC \uB3CC\uC544\uAC00\uAE30"
+  codexTitleFormat: "\uB3C4\uAC10   {0}\uC885 \uBC1C\uACAC"
+  emptyMessage: "\uC544\uC9C1 \uBC1C\uACAC\uD55C \uB300\uC0C1\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.\n\uB300\uC0C1\uC744
+    F\uB85C \uC2A4\uCE94\uD574 \uBCF4\uC138\uC694."
+  codexReturnHint: "ESC\uB97C \uB20C\uB7EC \uB3C4\uAC10\uC73C\uB85C \uB3CC\uC544\uAC00\uAE30"
+  accentColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  panelColor: {r: 0.02, g: 0.05, b: 0.08, a: 0.96}
+  frameColor: {r: 0.4, g: 0.7, b: 0.85, a: 1}
+  captionColor: {r: 0.1, g: 0.12, b: 0.15, a: 1}

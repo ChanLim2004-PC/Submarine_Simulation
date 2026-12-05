@@ -190,7 +190,7 @@ public class SubmarineHUD : MonoBehaviour
     private void UpdateInfo()
     {
         Vector3 p = submarine.transform.position;
-        float verticalSpeed = submarine.CurrentVerticalSpeed;
+        float verticalSpeed = 5 * submarine.CurrentVerticalSpeed;
 
         // 주요 수치
         SetText(depthText, $"{submarine.depth:F1} m");
@@ -260,8 +260,6 @@ public class SubmarineHUD : MonoBehaviour
             warningMessage = "BATTERY EMPTY";
         else if (lowBattery)
             warningMessage = "LOW BATTERY";
-        else if (verticalSpeed < -fastDescentSpeed)
-            warningMessage = "DESCENDING FAST";
         else
             warningMessage = "";
     }
