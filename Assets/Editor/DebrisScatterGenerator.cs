@@ -3,7 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using System.Collections.Generic;
 
-// 해저에 녹슨 드럼통/나무상자 잔해/그물 더미/해초/컨테이너/닻/고래뼈 등 디테일을 드문드문 배치 (교수님 피드백: 해저 쓰레기 에셋)
+// 해저에 녹슨 드럼통/나무상자 잔해/그물 더미/케이블 더미/컨테이너/닻/고래뼈 등 디테일을 드문드문 배치 (교수님 피드백: 해저 쓰레기 에셋)
+// 어느 수심에서나 자연스러운 '쓰레기'로만 구성해, 수심대(빛)와 무관하게 배치해도 어색하지 않도록 함
 public class DebrisScatterGenerator
 {
     const int LayoutSeed = 41;
@@ -55,7 +56,7 @@ public class DebrisScatterGenerator
             if (roll < 0.14) debris = CreateDrum(drumMat, rng);
             else if (roll < 0.28) debris = CreateCrateCluster(crateMat, rng);
             else if (roll < 0.42) debris = CreateNetPile(netMat, rng);
-            else if (roll < 0.62) debris = CreateKelpCluster(rng);
+            else if (roll < 0.62) debris = CreateCableCoil(rng);
             else if (roll < 0.78) debris = CreateContainer(rng);
             else if (roll < 0.90) debris = CreateAnchorDebris(rng);
             else debris = CreateWhaleBone(rng);
@@ -133,27 +134,42 @@ public class DebrisScatterGenerator
         return go;
     }
 
-    // 해초 군락: 가늘고 긴 캡슐 여러 개가 한 지점에서 위로 솟아오르는 형태, 조류에 흔들린 듯 살짝씩 기울임
-    static GameObject CreateKelpCluster(System.Random rng)
+    // 낡은 케이블 더미: 가는 캡슐 여러 개를 둥글게 이어붙여 똬리를 튼 모양으로, 한쪽 끝은 코일에서 풀려나와 살짝 들린 형태
+    // (생물이 아니라 가라앉은 쓰레기라 빛이 없는 깊은 수심에 있어도 어색하지 않음)
+    static GameObject CreateCableCoil(System.Random rng)
     {
-        GameObject root = new GameObject("KelpCluster");
-        int fronds = rng.Next(4, 8);
-        for (int i = 0; i < fronds; i++)
+        GameObject root = new GameObject("CableCoil");
+        Material cableMat = CreateMaterial(new Color(0.08f, 0.08f, 0.09f), 0.3f, 0.05f);
+
+        int segments = rng.Next(10, 16);
+        float coilRadius = Lerp01(rng, 0.5f, 0.9f);
+        float thickness = Lerp01(rng, 0.07f, 0.11f);
+
+        for (int i = 0; i < segments; i++)
         {
-            GameObject frond = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            frond.name = "KelpFrond";
-            frond.transform.SetParent(root.transform, false);
-            float height = Lerp01(rng, 1.8f, 3.2f);
-            float thickness = Lerp01(rng, 0.08f, 0.14f);
-            frond.transform.localScale = new Vector3(thickness, height, thickness);
-            float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
-            float radius = Lerp01(rng, 0f, 0.4f);
-            frond.transform.localPosition = new Vector3(Mathf.Cos(angle) * radius, height * 0.5f, Mathf.Sin(angle) * radius);
-            frond.transform.localRotation = Quaternion.Euler(Lerp01(rng, -10f, 10f), (float)rng.NextDouble() * 360f, Lerp01(rng, -10f, 10f));
-            Color tint = Color.Lerp(new Color(0.08f, 0.28f, 0.14f), new Color(0.22f, 0.42f, 0.2f), (float)rng.NextDouble());
-            frond.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(tint, 0.2f, 0f);
+            GameObject seg = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            seg.name = "CableSegment";
+            seg.transform.SetParent(root.transform, false);
+            float angle = (float)i / segments * Mathf.PI * 2f;
+            float r = coilRadius * Lerp01(rng, 0.85f, 1f);
+            float segLen = (2f * Mathf.PI * r) / segments * 1.3f; // 서로 살짝 겹치게 길이를 늘려 끊어져 보이지 않게 함
+            seg.transform.localPosition = new Vector3(Mathf.Cos(angle) * r, thickness * 0.5f, Mathf.Sin(angle) * r);
+            seg.transform.localRotation = Quaternion.Euler(90f, angle * Mathf.Rad2Deg + 90f, 0f);
+            seg.transform.localScale = new Vector3(thickness, segLen * 0.5f, thickness);
+            seg.GetComponent<MeshRenderer>().sharedMaterial = cableMat;
         }
-        SetDebrisInfo(root, "해초 군락");
+
+        // 한쪽 끝은 코일에서 빠져나와 살짝 들린 느낌을 줌
+        GameObject frayedEnd = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        frayedEnd.name = "CableFrayedEnd";
+        frayedEnd.transform.SetParent(root.transform, false);
+        float endLen = Lerp01(rng, 0.6f, 1.1f);
+        frayedEnd.transform.localPosition = new Vector3(coilRadius, thickness * 0.5f + endLen * 0.3f, 0f);
+        frayedEnd.transform.localRotation = Quaternion.Euler(Lerp01(rng, 20f, 45f), 0f, 90f);
+        frayedEnd.transform.localScale = new Vector3(thickness * 0.9f, endLen * 0.5f, thickness * 0.9f);
+        frayedEnd.GetComponent<MeshRenderer>().sharedMaterial = cableMat;
+
+        SetDebrisInfo(root, "낡은 케이블 더미");
         return root;
     }
 
