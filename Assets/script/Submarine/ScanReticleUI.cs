@@ -349,7 +349,7 @@ public class ScanReticleUI : MonoBehaviour
     {
         if (!recentlyCompleted)
         {
-            if (bannerText.text.Length > 0)
+            if (!string.IsNullOrEmpty(bannerText.text))   // 빌드에서는 빈 글자가 null일 수 있음
                 bannerText.text = "";
             bannerTarget = null;
             return;
