@@ -639,6 +639,7 @@ public class GameFlow : MonoBehaviour
 
     void RestoreHud()
     {
+        hudRecheck = 0;        // 남아 있는 다시 숨기기를 취소 (시작 화면이 뜨자마자 눌러도 HUD가 다시 꺼지지 않게)
         foreach (Canvas c in hiddenHud)
             if (c != null) c.enabled = true;
         hiddenHud.Clear();
